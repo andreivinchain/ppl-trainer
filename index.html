@@ -205,6 +205,7 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
     <div class="tr hidden" id="qTr"></div>
     <div id="optWrap"></div>
     <div class="center muted" id="autoMsg" style="font-size:13px;margin-top:8px"></div>
+    <div class="hidden" id="qNote" style="font-size:13px;margin-top:8px;padding:8px 10px;border-left:3px solid #e0a030;background:rgba(224,160,48,.1);border-radius:6px"></div>
     <div class="grades hidden" id="gradeRow">
       <button class="g-hard" data-g="hard">Трудно<small>&gt;10 c</small></button>
       <button class="g-good" data-g="good">Хорошо<small>5–10 c</small></button>
@@ -1350,7 +1351,7 @@ const QUESTIONS = [
   "code": "PL010-0038/b",
   "topic": "Air Law",
   "q": "FSTD oznacza:",
-  "q_en": "FSTD oznacza: FSTD means:",
+  "q_en": "FSTD means:",
   "correct": "Szkoleniowe urządzenie symulacji lotu.",
   "options": [
    {
@@ -2022,7 +2023,7 @@ const QUESTIONS = [
   "options": [
    {
     "pl": "Nie niżej niż 200 m AGL.",
-    "en": "Not less than 20m AGL.",
+    "en": "Not less than 200 m AGL.",
     "c": true
    },
    {
@@ -2939,7 +2940,8 @@ const QUESTIONS = [
     "en": "4 years.",
     "c": false
    }
-  ]
+  ],
+  "note": "По FCL.740: класс- и type-рейтинги действуют 1 год, кроме одномоторных одно-пилотных (SEP, TMG) — у них 2 года. Ответ «1 год» — официальный ключ ULC, на экзамене выбирайте его."
  },
  {
   "code": "PL010-0087/c",
@@ -6013,7 +6015,8 @@ const QUESTIONS = [
     "en": "2 years.",
     "c": false
    }
-  ]
+  ],
+  "note": "EIR с 2020 г. исключён из Part-FCL (Регламент 2020/359) и заменён на BIR; у действующих держателей EIR права сохранены. Вопрос устаревший, но в банке ULC остаётся."
  },
  {
   "code": "PL010-0219/c",
@@ -6106,7 +6109,7 @@ const QUESTIONS = [
   "code": "PL010-0222",
   "topic": "Air Law",
   "q": "W pobliżu lotniska przelatuje statek powietrzny bez łączności. Aby wydać temu statkowi polecenie lądowania na tym lotnisku informator AFIS nada sygnał świetlny:",
-  "q_en": "0192 An aircraft with communication failure is flying near the airport. To call this aircraft to land at the airport AFIS shall send a light signal:",
+  "q_en": "An aircraft with communication failure is flying near the airport. To call this aircraft to land at the airport AFIS shall send a light signal:",
   "correct": "Serię błysków białych.",
   "options": [
    {
@@ -6361,7 +6364,8 @@ const QUESTIONS = [
     "en": "Pass again the EIR theoretical knowledge examination and skill test.",
     "c": false
    }
-  ]
+  ],
+  "note": "EIR с 2020 г. исключён из Part-FCL (Регламент 2020/359) и заменён на BIR. Вопрос устаревший, но в банке ULC остаётся."
  },
  {
   "code": "PL010-0228/c",
@@ -7412,11 +7416,11 @@ const QUESTIONS = [
   "topic": "Air Law",
   "q": "Kiedy następuje, przywrócenie na wniosek zainteresowanego licencji, która została zawieszona?",
   "q_en": "When, at the request of the interested, is a suspended license restored?",
-  "correct": "Kiedy upłynął okres zawieszenia licencji?",
+  "correct": "Kiedy upłynął okres zawieszenia licencji.",
   "options": [
    {
-    "pl": "Kiedy upłynął okres zawieszenia licencji?",
-    "en": "When, at the request of the interested, is a suspended license restored?",
+    "pl": "Kiedy upłynął okres zawieszenia licencji.",
+    "en": "When the period of suspension of the licence has elapsed.",
     "c": true
    },
    {
@@ -8871,7 +8875,7 @@ const QUESTIONS = [
    },
    {
     "pl": "FPL - Filled flight plan.",
-    "en": "FPL - Filled flight plan. FPL - Flight Plan Filled.",
+    "en": "FPL - Filed flight plan.",
     "c": false
    },
    {
@@ -8881,7 +8885,7 @@ const QUESTIONS = [
    },
    {
     "pl": "SPL – Supplementary Flight Plan.",
-    "en": "SPL – Supplementary Flight Plan. SPL - Supplementary Flight Plan.",
+    "en": "SPL – Supplementary Flight Plan.",
     "c": false
    }
   ]
@@ -9243,7 +9247,7 @@ const QUESTIONS = [
   "options": [
    {
     "pl": "Tak.",
-    "en": "Tak.",
+    "en": "Yes.",
     "c": true
    },
    {
@@ -9702,7 +9706,7 @@ const QUESTIONS = [
   "code": "PL010-0385",
   "topic": "Air Law",
   "q": "Dla jakich specjalności personelu lotniczego są wymagane licencje?",
-  "q_en": "For which specialties flight crew licenses are required?",
+  "q_en": "For which aviation personnel specialties are licences required?",
   "correct": "Mechanik lotniczy obsługi technicznej.",
   "options": [
    {
@@ -9731,7 +9735,7 @@ const QUESTIONS = [
   "code": "PL010-0386",
   "topic": "Air Law",
   "q": "Dla jakich specjalności personelu lotniczego są wymagane licencje?",
-  "q_en": "For which specialties flight crew licenses are required?",
+  "q_en": "For which aviation personnel specialties are licences required?",
   "correct": "Pilot lekkich statków powietrznych.",
   "options": [
    {
@@ -9789,7 +9793,7 @@ const QUESTIONS = [
   "code": "PL010-0390",
   "topic": "Air Law",
   "q": "Do lotniska dolatuje statek powietrzny bez łączności. Pilot dostrzegł nadany z miejsca kierowania lotami w jego kierunku ciągły sygnał czerwony. Oznacza to, że:",
-  "q_en": "TAn aircraft arrives to an airport with communication failure. Pilot from Tower in his direction a continuous red signal. This means that:",
+  "q_en": "An aircraft arrives to an airport with communication failure. Pilot from Tower in his direction a continuous red signal. This means that:",
   "correct": "Należy dać pierwszeństwo drogi innym statkom powietrznym i kontynuować okrążenie.",
   "options": [
    {
@@ -9957,7 +9961,8 @@ const QUESTIONS = [
     "en": "10 minutes.",
     "c": false
    }
-  ]
+  ],
+  "note": "Базовая норма ICAO Annex 2 / SERA — сообщать уточнённое время, если ошибка больше 2 минут, если орган ОВД не установил иное. 3 минуты — официальный ключ ULC."
  },
  {
   "code": "PL010-0397",
@@ -10015,7 +10020,8 @@ const QUESTIONS = [
     "en": "Continue the flight to the nearest mandatory point, and after its passage indicate to the competent authority of air traffic services to the actual time of passiong over this point.",
     "c": false
    }
-  ]
+  ],
+  "note": "Базовая норма ICAO Annex 2 / SERA — 2 минуты, если орган ОВД не установил иное. В банке ULC — 3 минуты."
  },
  {
   "code": "PL010-0399",
@@ -12182,7 +12188,7 @@ const QUESTIONS = [
    },
    {
     "pl": "Nie więcej niż 10 godzin lotu, wykonanych przez niego na urządzeniu treningowym.",
-    "en": "ot more then 10 hours of this 45 hours may have been completed in a BITD, a FNPT or a flight simulator.",
+    "en": "Not more then 10 hours of this 45 hours may have been completed in a BITD, a FNPT or a flight simulator.",
     "c": false
    },
    {
@@ -13524,7 +13530,8 @@ const QUESTIONS = [
     "en": "450 m.",
     "c": false
    }
-  ]
+  ],
+  "note": "По действующему SERA.5010 для special VFR нужна нижняя граница облаков не ниже 180 м (600 ft) и видимость 1500 м. 150 м — официальный ключ ULC (старая польская норма), на экзамене выбирайте его."
  },
  {
   "code": "PL010-0519/b",
@@ -14313,7 +14320,7 @@ const QUESTIONS = [
   "code": "PL010-0541",
   "topic": "Air Law",
   "q": "Oprócz służb ruchu lotniczego statkom powietrznym wykonującym loty w polskiej przestrzeni powietrznej zapewnia się:",
-  "q_en": "FFor aircrafts performing flights in EPWW FIR in addition of air traffic services it is ensured:",
+  "q_en": "For aircrafts performing flights in EPWW FIR in addition of air traffic services it is ensured:",
   "correct": "Żadna z odpowiedzi nie jest poprawna.",
   "options": [
    {
@@ -14323,7 +14330,7 @@ const QUESTIONS = [
    },
    {
     "pl": "Służbę alarmową.",
-    "en": "Altering service.",
+    "en": "Alerting service.",
     "c": false
    },
    {
@@ -17624,7 +17631,7 @@ const QUESTIONS = [
   "options": [
    {
     "pl": "152 mmHg (ok. 21% ciśnienia powietrza)",
-    "en": "powietrza) 152 mm Hg (approximately 21% of air pressure)",
+    "en": "152 mm Hg (approximately 21% of air pressure)",
     "c": true
    },
    {
@@ -17663,7 +17670,7 @@ const QUESTIONS = [
    },
    {
     "pl": "Takie samo.",
-    "en": "Takie samo. Equal.",
+    "en": "Equal.",
     "c": false
    },
    {
@@ -18164,7 +18171,8 @@ const QUESTIONS = [
     "en": "0,6",
     "c": false
    }
-  ]
+  ],
+  "note": "В EASA Part-MED (MED.B.070) для Class 2: острота зрения 0,5 каждым глазом и 0,7 обоими, с коррекцией или без; ограничения для зрения без коррекции нет. 0,8 — официальный ключ ULC."
  },
  {
   "code": "PL040-0057",
@@ -18257,7 +18265,7 @@ const QUESTIONS = [
   "code": "PL040-0062",
   "topic": "Human Performance",
   "q": "Ebulizacja oznacza: Ebulisation means:",
-  "q_en": "Ebulizacja oznacza: Ebulisation means:",
+  "q_en": "Ebullism means:",
   "correct": "Wrzenie płynów ustrojowych na wysokości 19.200m bez wyposażenia pilota w wysokościowy ubiór kompensacyjny.",
   "options": [
    {
@@ -18570,7 +18578,8 @@ const QUESTIONS = [
     "en": "The acquisition of carbon dioxide concentration of less than 35 mm Hg.",
     "c": false
    }
-  ]
+  ],
+  "note": "Физиологически гипервентиляция — дыхание сверх потребностей обмена с падением CO2 в крови (ниже ~35 мм рт. ст.), а не просто частота выше 30. Ответ «выше 30 вдохов» — официальный ключ ULC."
  },
  {
   "code": "PL040-0073",
@@ -19089,7 +19098,7 @@ const QUESTIONS = [
    },
    {
     "pl": "Lot IFR.",
-    "en": "Lot IFR. IFR flight.",
+    "en": "IFR flight.",
     "c": false
    }
   ]
@@ -20519,7 +20528,7 @@ const QUESTIONS = [
   "code": "PL040-0149",
   "topic": "Human Performance",
   "q": "Oko ludzkie zdolne jest do rozróżniania ok.160 odcieni barw, które są mieszaniną trzech podstawowych tj.",
-  "q_en": ": The human eye is capable of distinguishing between approx. 160 color hues that are a mixture of three basic, such as:",
+  "q_en": "The human eye is capable of distinguishing between approx. 160 color hues that are a mixture of three basic, such as:",
   "correct": "Czerwonej, żółtej, niebieskiej.",
   "options": [
    {
@@ -20542,7 +20551,8 @@ const QUESTIONS = [
     "en": "Yellow, green, blue.",
     "c": false
    }
-  ]
+  ],
+  "note": "Научно точнее «красный, зелёный, синий»: в сетчатке три типа колбочек. «Красный, жёлтый, синий» — официальный ключ ULC, на экзамене выбирайте его."
  },
  {
   "code": "PL040-0150",
@@ -21080,12 +21090,12 @@ const QUESTIONS = [
    },
    {
     "pl": "Prawo Henrye'go.",
-    "en": "Prawo Henrye'go. Henry's Law.",
+    "en": "Henry's Law.",
     "c": false
    },
    {
     "pl": "Prawo Boyle`a.",
-    "en": "Prawo Boyle`a. Boyle's Law.",
+    "en": "Boyle's Law.",
     "c": false
    },
    {
@@ -23564,7 +23574,7 @@ const QUESTIONS = [
   "code": "PL040-0261",
   "topic": "Human Performance",
   "q": "Uwaga mimowolna to:",
-  "q_en": "Bottom-up attention is:",
+  "q_en": "Voluntary (top-down) attention is:",
   "correct": "Focusing on an object by an active intention and effort of will arises from the existence of adequate motivation on the part of human.",
   "options": [
    {
@@ -23975,7 +23985,7 @@ const QUESTIONS = [
   "options": [
    {
     "pl": "Przerwać wznoszenie i spróbować wyrównać ciśnienie w przewodzie pokarmowym przez wymuszone odbijanie.",
-    "en": "Stop the erection and try to equalize the pressure in the gastrointestinal tract by forced regurgitation.",
+    "en": "Stop the climb and try to equalize the pressure in the gastrointestinal tract by forced regurgitation.",
     "c": true
    },
    {
@@ -24207,7 +24217,7 @@ const QUESTIONS = [
   "options": [
    {
     "pl": "Unieruchomić dwa sąsiednie stawy w zastanej pozycji.",
-    "en": "Secure the two adjacent ponds of stagnant position.",
+    "en": "Immobilise the two adjacent joints in the position found.",
     "c": true
    },
    {
@@ -24217,12 +24227,12 @@ const QUESTIONS = [
    },
    {
     "pl": "Unieruchomić jedynie staw bliższy tułowia.",
-    "en": "Only to secure the pond closer to the trunk.",
+    "en": "Only immobilise the joint closer to the trunk.",
     "c": false
    },
    {
     "pl": "Unieruchomić jedynie staw dalszy od tułowia.",
-    "en": "Secure the pond just downstream from the trunk.",
+    "en": "Only immobilise the joint further from the trunk.",
     "c": false
    }
   ]
@@ -24747,7 +24757,8 @@ const QUESTIONS = [
     "en": "Convection.",
     "c": false
    }
-  ]
+  ],
+  "note": "Физически теплом в обе стороны обмениваются излучение, проведение и конвекция; испарение пота только отводит тепло. «Испарение» — официальный ключ ULC, на экзамене выбирайте его."
  },
  {
   "code": "PL040-0308",
@@ -25699,7 +25710,8 @@ for(const c in S.prog){const p=S.prog[c];if(p.streak===undefined){p.streak=(p.lv
 // ---- content fixes: questions whose text was corrected get their progress reset once, so they are asked again ----
 // each entry: id (increasing) + codes changed in that fix. Progress entries carry r = last fix id they already went through.
 const RESET_MIGRATIONS=[
-  {id:1,note:'2026-12-09: Polish texts re-extracted from the official PDF',codes:["PL010-0004", "PL010-0007", "PL010-0021", "PL010-0023", "PL010-0038/b", "PL010-0051/b", "PL010-0056", "PL010-0062", "PL010-0064", "PL010-0074/c", "PL010-0075/b", "PL010-0078", "PL010-0080", "PL010-0081", "PL010-0082", "PL010-0087/b", "PL010-0097", "PL010-0102", "PL010-0103", "PL010-0104", "PL010-0105", "PL010-0106", "PL010-0107", "PL010-0108", "PL010-0109", "PL010-0115", "PL010-0117", "PL010-0119", "PL010-0120", "PL010-0124", "PL010-0126", "PL010-0130", "PL010-0171", "PL010-0191", "PL010-0194", "PL010-0197", "PL010-0198", "PL010-0204", "PL010-0208", "PL010-0210", "PL010-0211", "PL010-0215", "PL010-0217", "PL010-0219/b", "PL010-0228/c", "PL010-0234", "PL010-0244/b", "PL010-0249", "PL010-0255", "PL010-0291", "PL010-0292", "PL010-0295", "PL010-0296", "PL010-0299", "PL010-0301/b", "PL010-0304/b", "PL010-0313", "PL010-0316/b", "PL010-0316/c", "PL010-0318", "PL010-0320", "PL010-0322", "PL010-0323", "PL010-0324", "PL010-0325", "PL010-0338", "PL010-0346", "PL010-0386", "PL010-0392", "PL010-0393", "PL010-0397", "PL010-0401/c", "PL010-0411", "PL010-0417", "PL010-0418/b", "PL010-0418/c", "PL010-0419", "PL010-0420/b", "PL010-0420/c", "PL010-0421/b", "PL010-0421/c", "PL010-0422/b", "PL010-0422/c", "PL010-0423/b", "PL010-0424/b", "PL010-0424/c", "PL010-0429", "PL010-0430", "PL010-0431", "PL010-0434", "PL010-0435", "PL010-0437", "PL010-0438/c", "PL010-0441/c", "PL010-0466/b", "PL010-0466/c", "PL010-0468/b", "PL010-0468/c", "PL010-0470", "PL010-0471", "PL010-0475", "PL010-0477", "PL010-0487", "PL010-0492", "PL010-0499", "PL010-0500", "PL010-0501", "PL010-0502", "PL010-0503", "PL010-0504", "PL010-0505", "PL010-0506", "PL010-0510", "PL010-0512", "PL010-0515/b", "PL010-0528", "PL010-0529", "PL010-0555", "PL010-0569", "PL010-0582", "PL010-0593", "PL010-0595/b", "PL010-0599", "PL010-0600", "PL010-0613", "PL010-0630", "PL010-0639", "PL040-0028", "PL040-0038", "PL040-0039", "PL040-0059", "PL040-0062", "PL040-0065", "PL040-0087", "PL040-0102", "PL040-0227", "PL040-0254", "PL040-0262", "PL040-0292", "PL040-0306", "PL040-0311", "PL040-0320", "PL040-0327", "PL040-0337"]}
+  {id:1,note:'2026-12-09: Polish texts re-extracted from the official PDF',codes:["PL010-0004", "PL010-0007", "PL010-0021", "PL010-0023", "PL010-0038/b", "PL010-0051/b", "PL010-0056", "PL010-0062", "PL010-0064", "PL010-0074/c", "PL010-0075/b", "PL010-0078", "PL010-0080", "PL010-0081", "PL010-0082", "PL010-0087/b", "PL010-0097", "PL010-0102", "PL010-0103", "PL010-0104", "PL010-0105", "PL010-0106", "PL010-0107", "PL010-0108", "PL010-0109", "PL010-0115", "PL010-0117", "PL010-0119", "PL010-0120", "PL010-0124", "PL010-0126", "PL010-0130", "PL010-0171", "PL010-0191", "PL010-0194", "PL010-0197", "PL010-0198", "PL010-0204", "PL010-0208", "PL010-0210", "PL010-0211", "PL010-0215", "PL010-0217", "PL010-0219/b", "PL010-0228/c", "PL010-0234", "PL010-0244/b", "PL010-0249", "PL010-0255", "PL010-0291", "PL010-0292", "PL010-0295", "PL010-0296", "PL010-0299", "PL010-0301/b", "PL010-0304/b", "PL010-0313", "PL010-0316/b", "PL010-0316/c", "PL010-0318", "PL010-0320", "PL010-0322", "PL010-0323", "PL010-0324", "PL010-0325", "PL010-0338", "PL010-0346", "PL010-0386", "PL010-0392", "PL010-0393", "PL010-0397", "PL010-0401/c", "PL010-0411", "PL010-0417", "PL010-0418/b", "PL010-0418/c", "PL010-0419", "PL010-0420/b", "PL010-0420/c", "PL010-0421/b", "PL010-0421/c", "PL010-0422/b", "PL010-0422/c", "PL010-0423/b", "PL010-0424/b", "PL010-0424/c", "PL010-0429", "PL010-0430", "PL010-0431", "PL010-0434", "PL010-0435", "PL010-0437", "PL010-0438/c", "PL010-0441/c", "PL010-0466/b", "PL010-0466/c", "PL010-0468/b", "PL010-0468/c", "PL010-0470", "PL010-0471", "PL010-0475", "PL010-0477", "PL010-0487", "PL010-0492", "PL010-0499", "PL010-0500", "PL010-0501", "PL010-0502", "PL010-0503", "PL010-0504", "PL010-0505", "PL010-0506", "PL010-0510", "PL010-0512", "PL010-0515/b", "PL010-0528", "PL010-0529", "PL010-0555", "PL010-0569", "PL010-0582", "PL010-0593", "PL010-0595/b", "PL010-0599", "PL010-0600", "PL010-0613", "PL010-0630", "PL010-0639", "PL040-0028", "PL040-0038", "PL040-0039", "PL040-0059", "PL040-0062", "PL040-0065", "PL040-0087", "PL040-0102", "PL040-0227", "PL040-0254", "PL040-0262", "PL040-0292", "PL040-0306", "PL040-0311", "PL040-0320", "PL040-0327", "PL040-0337"]},
+  {id:2,note:'2026-12-09: EN text/translation fixes after full review',codes:["PL010-0038/b", "PL010-0058", "PL010-0222", "PL010-0293", "PL010-0359", "PL010-0371/b", "PL010-0385", "PL010-0386", "PL010-0390", "PL010-0463/b", "PL010-0541", "PL040-0038", "PL040-0039", "PL040-0062", "PL040-0093", "PL040-0168", "PL040-0261", "PL040-0276", "PL040-0284"]}
 ];
 const MIG_ID=RESET_MIGRATIONS.reduce((m,x)=>Math.max(m,x.id),0);
 function applyResets(st){
@@ -25902,6 +25914,7 @@ function renderQ(){
   $('qEn').textContent=secQ(q);
   $('qTr').classList.add('hidden');$('qTr').textContent='';
   clearInterval(autoTimer);clearTimeout(autoTimer);$('gradeRow').classList.add('hidden');$('autoMsg').textContent='';
+  $('qNote').classList.add('hidden');$('qNote').textContent='';
   document.querySelectorAll('#gradeRow button').forEach(b=>b.classList.remove('pick'));
   qStart=Date.now();
   $('nextBtn').classList.add('hidden');$('trBtn').classList.remove('hidden');
@@ -25927,6 +25940,7 @@ function answer(btn,opt,q){
     o.el.onclick=null;
   });
   $('quizBar').style.width=((qi+1)/queue.length*100)+'%';
+  if(q.note){$('qNote').textContent='⚠️ '+q.note;$('qNote').classList.remove('hidden');}
   if(correct){
     p.streak=(p.streak||0)+1;
     const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1); // верный ответ убирает из списка ошибок
@@ -25938,7 +25952,7 @@ function answer(btn,opt,q){
       $('autoMsg').textContent='✓ верно · подряд '+p.streak+'/5';
     }
     persist();
-    if(S.auto){autoTimer=setTimeout(advanceQuiz,1000);}
+    if(S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}
     else $('nextBtn').classList.remove('hidden');
   }else{
     p.streak=0;p.due=now()+2*MIN;
