@@ -26008,8 +26008,8 @@ function buildLearnQueue(){
   return shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n)));
 }
 function buildMistakeQueue(){
-  const set=new Set(S.mistakes),done=doneSet();
-  return shuffle(QUESTIONS.filter(q=>set.has(q.code)&&!done.has(q.code)));
+  const set=new Set(S.mistakes),prac=new Set(dayState().mPrac||[]);
+  return shuffle(QUESTIONS.filter(q=>set.has(q.code)&&!prac.has(q.code)));
 }
 function saveSess(){
   if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
@@ -26017,7 +26017,7 @@ function saveSess(){
 }
 function resumeSess(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m)return false;
-  const done=doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
+  const done=m==='mistakes'?new Set(dayState().mPrac||[]):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
   const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&!done.has(q.code));
   if(!rest.length)return false;
   queue=rest;qi=0;
@@ -26065,7 +26065,7 @@ function startMistakes(){
   mode='mistakes';
   if(!resumeSess('mistakes')){
     queue=buildMistakeQueue();qi=0;
-    if(!queue.length){alert(S.mistakes.length?'Все вопросы из списка ошибок сегодня уже были — они вернутся завтра.':'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
+    if(!queue.length){alert(S.mistakes.length?'Все ошибки сегодня уже разобраны. Они вернутся в «Учить» по графику.':'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
   }
   show('quiz');renderQ();
 }
@@ -26127,6 +26127,15 @@ function answer(btn,opt,q,sure){
     logAns(q.code,ok,sure,'r');
   }else{
     const wasNew=isNew(q), p=prog(q.code), d=dayState();
+    const practice=mode==='mistakes'&&d.done.includes(q.code);
+    if(mode==='mistakes'){d.mPrac=d.mPrac||[];if(!d.mPrac.includes(q.code))d.mPrac.push(q.code);}
+    if(practice){
+      logAns(q.code,ok,sure,'p');
+      msg=(ok?'✓ верно':'✗ неверно')+' · разбор ошибки, в «Учить» вопрос вернётся завтра';
+      $('autoMsg').textContent=msg;saveSess();
+      if(ok&&sure&&S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}else $('nextBtn').classList.remove('hidden');
+      return;
+    }
     if(!d.done.includes(q.code))d.done.push(q.code);
     if(mode==='learn'){if(wasNew)d.nNew++;else d.nRev++;}
     logAns(q.code,ok,sure,mode[0],!wasNew&&p.last&&p.last!==lday());
