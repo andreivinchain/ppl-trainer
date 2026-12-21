@@ -279,9 +279,9 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
   <div class="card center">
     <div class="big">✓</div>
     <div style="font-weight:700;margin:4px 0 8px">План на сегодня выполнен</div>
-    <div class="muted">Отвечено сегодня: <b id="doneToday">0</b><br>Завтра к повторению: ≈ <b id="doneTomorrow">0</b></div>
+    <div class="muted">Отвечено сегодня: <b id="doneToday">0</b><br>Время сегодня: <b id="doneMin">0</b><br>Завтра к повторению: ≈ <b id="doneTomorrow">0</b></div>
   </div>
-  <button class="btn alt" id="doneExtraNew">➕ Ещё 5 новых сверх плана<small></small></button>
+  <button class="btn alt" id="doneExtraNew">➕ Ещё 10 новых сверх плана<small></small></button>
   <button class="btn alt" id="doneExtraRev">➕ Ещё 10 повторов сверх лимита<small></small></button>
   <button class="btn" id="doneHome">На главную</button>
 </section>
@@ -25897,7 +25897,7 @@ function refreshHome(){
   const pl=planToday(),d=dayState(),left=sessLeft('learn');
   $('tdNew').textContent=pl.nw;$('tdRev').textContent=pl.rev;$('tdDone').textContent=d.done.length;
   $('tdNote').textContent=(pl.due>pl.rev?('Просрочено ещё '+(pl.due-pl.rev)+' — перенесётся на следующие дни. '):'')+'Завтра к повторению ≈ '+tomorrowLoad()+'.';
-  $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):'План на сегодня выполнен');
+  $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):(pl.newAvail>0&&todayMin()<S.goal?'План выполнен · до цели по времени — новые вопросы':'План на сегодня выполнен'));
   document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
   $('setNew').value=S.newPerDay;$('setRev').value=S.revPerDay;
   $('setAuto').checked=S.auto;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
@@ -25999,7 +25999,14 @@ function tomorrowLoad(){
   // today's answers with due tomorrow are already counted; cap by daily limit
   return Math.min(n,S.revPerDay);
 }
+// plan done but daily minutes goal not reached -> top up with new questions (a full session)
+function autoTopUp(){
+  const pl=planToday();
+  if(pl.rev+pl.nw===0&&pl.newAvail>0&&todayMin()<S.goal){dayState().bNew+=S.sessSize;persist();return true}
+  return false;
+}
 function buildLearnQueue(){
+  autoTopUp();
   const pl=planToday();
   const R=sessRev(),N=sessNew();
   let r=Math.min(R,pl.rev), n=Math.min(N,pl.nw);
@@ -26043,13 +26050,14 @@ function showDone(){
   const pl=planToday();
   $('doneTomorrow').textContent=tomorrowLoad();
   $('doneToday').textContent=dayState().done.length;
+  $('doneMin').textContent=todayMin()+' из '+S.goal+' мин';
   $('doneExtraNew').classList.toggle('hidden',pl.newAvail===0);
   $('doneExtraRev').classList.toggle('hidden',pl.due===0);
   $('doneExtraRev').querySelector('small').textContent='просрочено сверх лимита: '+pl.due;
   $('doneExtraNew').querySelector('small').textContent='осталось новых в банке: '+pl.newAvail;
   show('done');
 }
-$('doneExtraNew').onclick=()=>{dayState().bNew+=5;persist();startLearn()};
+$('doneExtraNew').onclick=()=>{dayState().bNew+=10;persist();startLearn()};
 $('doneExtraRev').onclick=()=>{dayState().bRev+=10;persist();startLearn()};
 $('doneHome').onclick=()=>{show('home');refreshHome()};
 $('doneClose').onclick=()=>{show('home');refreshHome()};
@@ -26158,7 +26166,7 @@ function advanceQuiz(){
   if(qi>=queue.length){
     if(mode==='all'&&(S.allPos[S.topic]||0)>=pool().length){S.allPos[S.topic]=0;persist();alert('Вы прошли весь банк по этой теме! 🎉')}
     if(mode==='learn'||mode==='mistakes'){S.sess=null;persist();}
-    if(mode==='learn'){const pl=planToday();if(!pl.rev&&!pl.nw){showDone();return}}
+    if(mode==='learn'){const pl=planToday();if(!pl.rev&&!pl.nw&&!(pl.newAvail>0&&todayMin()<S.goal)){showDone();return}}
     finishQuiz()
   }else renderQ()
 }
