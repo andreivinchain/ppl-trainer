@@ -26020,11 +26020,16 @@ function resumeSess(m){
   const done=doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
   const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&!done.has(q.code));
   if(!rest.length)return false;
-  queue=rest;qi=0;return true;
+  queue=rest;qi=0;
+  // a session started with a smaller size is topped up to the current size
+  if(m==='learn'){const want=S.sessSize-ss.qi-rest.length;if(want>0){const have=new Set(rest.map(q=>q.code));
+    const extra=buildLearnQueue().filter(q=>!have.has(q.code)).slice(0,want);queue=rest.concat(extra);}}
+  return true;
 }
 function sessLeft(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m)return 0;
-  const done=doneSet();return ss.codes.slice(ss.qi).filter(c=>!done.has(c)).length;
+  const done=doneSet(),n=ss.codes.slice(ss.qi).filter(c=>!done.has(c)).length;if(!n)return 0;
+  if(m==='learn'){const pl=planToday();return Math.min(Math.max(n,S.sessSize-ss.qi),n+pl.rev+pl.nw);}return n;
 }
 function startLearn(){
   mode='learn';
