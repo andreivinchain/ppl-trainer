@@ -166,6 +166,8 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
     <label class="toggle"><span>Авто-переход при верном ответе</span><input type="checkbox" id="setAuto"></label>
     <div class="toggle" style="display:block"><span>Вопросов в одной сессии «Учить»</span>
       <div class="seg" id="sessSeg"><button data-n="15">15</button><button data-n="28">28 · как ULC Air Law</button><button data-n="40">40 · обе темы ULC</button></div></div>
+    <label class="toggle"><span>Повтор в тот же день через, ч (0 — выкл.)</span><input type="number" id="setSameDay" min="0" max="12" step="1"></label>
+    <label class="toggle"><span>Уверенных ответов подряд, чтобы перейти на план</span><input type="number" id="setNeed" min="1" max="5" step="1"></label>
     <label class="toggle"><span>Новых вопросов в день</span><input type="number" id="setNew" min="0" max="300" step="5"></label>
     <label class="toggle"><span>Максимум повторов в день</span><input type="number" id="setRev" min="10" max="1000" step="10"></label>
     <label class="toggle"><span>Цель, минут в день</span><input type="number" id="setGoal" min="5" max="600" step="5"></label>
@@ -25725,24 +25727,34 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const HOUR=36e5,DAY=864e5;
 // ---- v2 spaced repetition: days, not minutes ----
 // learning day starts at 04:00 local time, so a late-night session belongs to the same day
-const DAY_START_H=4, IVS=[3,7,14,30];
+const DAY_START_H=4, IVS=[1,3,7,14,30];
 function ldayDate(off){const d=new Date(Date.now()-DAY_START_H*HOUR);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+(off||0),DAY_START_H,0,0,0)}
 function lday(){const d=ldayDate(0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dayStartTs(off){return ldayDate(off||0).getTime()}
 function addDaysTs(n){return dayStartTs(n)}
 function dayState(){if(!S.day||S.day.d!==lday())S.day={d:lday(),done:[],nNew:0,nRev:0,bNew:0,bRev:0};return S.day}
 // wrong or doubtful -> tomorrow, level reset; correct & sure -> 3, 7, 14, 30 days from today
-function schedule(p,ok,sure){
+// learning phase: a question needs S.needSure confident correct answers in a row.
+// Each answer brings it back after S.sameDayH hours if it was its first showing today, otherwise tomorrow.
+// After that it follows the plan: tomorrow, then 3, 7, 14, 30 days. Any mistake/doubt -> learning phase again.
+function schedule(p,ok,sure,firstToday,wasNew){
   p.seen=(p.seen||0)+1;
   const ahead=(p.due||0)>Date.now()&&p.seen>1;
+  const soon=((S.sameDayH||0)>0&&firstToday)?Date.now()+S.sameDayH*HOUR:addDaysTs(1);
   if(ok&&sure){
-    if(!ahead){p.lvl=(p.lvl||0)+1;p.due=addDaysTs(IVS[Math.min(p.lvl-1,IVS.length-1)]);}
+    if(ahead){}
+    else if((p.lvl||0)===0){p.c=(p.c||0)+1;
+      if(p.c>=(S.needSure||2)){p.lvl=1;p.c=0;p.due=addDaysTs(IVS[0]);} else p.due=soon;}
+    else {p.lvl=(p.lvl||0)+1;p.due=addDaysTs(IVS[Math.min(p.lvl-1,IVS.length-1)]);}
     p.weak=false;p.streak=(p.streak||0)+1;
   }else{
-    p.lvl=0;p.due=addDaysTs(1);p.weak=true;p.streak=0;
+    p.lvl=0;p.c=0;p.due=soon;p.weak=true;p.streak=0;
   }
   p.last=lday();
 }
+function shownToday(c){const d=dayState();return (d.cnt&&d.cnt[c])||0}
+// can this question be asked in «Учить» right now?
+function availNow(c){const p=S.prog[c];if(!p||!(p.seen>0))return shownToday(c)===0;return (p.due||0)<=Date.now()&&shownToday(c)<2}
 // answer log: [code, day, flags] flags: 1=correct 2=sure 4=review-on-a-later-day; m=mode letter
 function logAns(code,ok,sure,m,later){
   if(!S.log)S.log=[];
@@ -25753,8 +25765,8 @@ function logAns(code,ok,sure,m,later){
 function migrateEntry(p){
   if(!p||p.lvl!==undefined)return;
   const s=p.streak||0;
-  if(s>=6){p.lvl=3;}              // passed the 7-day check -> next step 14 then 30 days
-  else if(s>=5){p.lvl=2;}         // learned, 7-day check pending
+  if(s>=6){p.lvl=4;}              // passed the 7-day check -> next step 14 then 30 days
+  else if(s>=5){p.lvl=3;}         // learned, 7-day check pending
   else {p.lvl=0;p.weak=(p.seen||0)>0; if((p.due||0)>Date.now())p.due=Date.now();}
   p.legacy=1;                     // old answers had no confidence mark
 }
@@ -25778,9 +25790,11 @@ if(!S.lang)S.lang='en';
 if(!S.newPerDay)S.newPerDay=20;
 if(!S.revPerDay)S.revPerDay=100;
 if(!S.sessSize)S.sessSize=28;
+if(S.sameDayH===undefined)S.sameDayH=5;
+if(!S.needSure)S.needSure=2;
 if(!S.log)S.log=[];
 // migrate old level-based progress to streak model (keeps existing progress)
-for(const c in S.prog){const p=S.prog[c];if(p.streak===undefined){p.streak=(p.lvl>=4?5:(p.lvl||0));delete p.lvl;}}
+if(!S.v)for(const c in S.prog){const p=S.prog[c];if(p.streak===undefined){p.streak=(p.lvl>=4?5:(p.lvl||0));delete p.lvl;}}
 // ---- content fixes: questions whose text was corrected get their progress reset once, so they are asked again ----
 // each entry: id (increasing) + codes changed in that fix. Progress entries carry r = last fix id they already went through.
 const RESET_MIGRATIONS=[
@@ -25796,10 +25810,12 @@ function applyResets(st){
 }
 applyResets(S);
 // v2 migration: keep a full copy of the old progress before converting it
-if(S.v!==2){
+if(!S.v){
   try{const raw=localStorage.getItem(SKEY);if(raw&&!localStorage.getItem('ppl_state_v1_backup'))localStorage.setItem('ppl_state_v1_backup',raw);}catch(e){}
-  migrateState(S);S.v=2;
+  migrateState(S);S.v=3;
 }
+// v2 -> v3: ladder got a 1-day first step; shift learned questions so their intervals do not shrink
+if(S.v===2){Object.values(S.prog).forEach(p=>{if((p.lvl||0)>=2)p.lvl++;});S.v=3;}
 save(SKEY,S);
 let TR=load(TKEY,{});
 const persist=()=>{save(SKEY,S);scheduleSync&&scheduleSync()}, persistTr=()=>save(TKEY,TR);
@@ -25899,7 +25915,7 @@ function refreshHome(){
   $('tdNote').textContent=(pl.due>pl.rev?('Просрочено ещё '+(pl.due-pl.rev)+' — перенесётся на следующие дни. '):'')+'Завтра к повторению ≈ '+tomorrowLoad()+'.';
   $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):(pl.newAvail>0&&todayMin()<S.goal?'План выполнен · до цели по времени — новые вопросы':'План на сегодня выполнен'));
   document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
-  $('setNew').value=S.newPerDay;$('setRev').value=S.revPerDay;
+  $('setNew').value=S.newPerDay;$('setSameDay').value=S.sameDayH;$('setNeed').value=S.needSure;$('setRev').value=S.revPerDay;
   $('setAuto').checked=S.auto;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
 }
 function renderBigStats(){
@@ -25915,6 +25931,8 @@ function renderBigStats(){
 }
 $('setAuto').onchange=e=>{S.auto=e.target.checked;persist()};
 document.querySelectorAll('#sessSeg button').forEach(b=>b.onclick=()=>{S.sessSize=+b.dataset.n;persist();refreshHome()});
+$('setSameDay').onchange=e=>{let v=parseInt(e.target.value);if(isNaN(v))v=5;v=Math.max(0,Math.min(12,v));S.sameDayH=v;e.target.value=v;persist()};
+$('setNeed').onchange=e=>{let v=parseInt(e.target.value)||2;v=Math.max(1,Math.min(5,v));S.needSure=v;e.target.value=v;persist()};
 $('setNew').onchange=e=>{let v=parseInt(e.target.value);if(isNaN(v))v=20;v=Math.max(0,Math.min(300,v));S.newPerDay=v;e.target.value=v;persist();refreshHome()};
 $('setRev').onchange=e=>{let v=parseInt(e.target.value)||100;v=Math.max(10,Math.min(1000,v));S.revPerDay=v;e.target.value=v;persist();refreshHome()};
 $('setGoal').onchange=e=>{let v=parseInt(e.target.value)||60;v=Math.max(5,Math.min(600,v));S.goal=v;e.target.value=v;persist();updateGoal()};
@@ -25984,7 +26002,7 @@ function newLeft(){const d=dayState();return Math.max(0,S.newPerDay+d.bNew-d.nNe
 // due reviews in priority order: mistakes/guesses first, then others; oldest due first
 function dueList(P){
   const done=doneSet(),t=now();
-  return P.filter(q=>{const p=S.prog[q.code];return p&&p.seen>0&&(p.due||0)<=t&&!done.has(q.code)})
+  return P.filter(q=>{const p=S.prog[q.code];return p&&p.seen>0&&(p.due||0)<=t&&shownToday(q.code)<2})
     .sort((a,b)=>{const pa=S.prog[a.code],pb=S.prog[b.code];
       if(!!pb.weak!==!!pa.weak)return pb.weak?1:-1; return (pa.due||0)-(pb.due||0);});
 }
@@ -26025,7 +26043,7 @@ function saveSess(){
 function resumeSess(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return false;
   const done=m==='mistakes'?new Set(dayState().mPrac||[]):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
-  const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&!done.has(q.code)&&(S.topic==='both'||q.topic===S.topic));
+  const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&(m==='learn'?availNow(q.code):!done.has(q.code))&&(S.topic==='both'||q.topic===S.topic));
   if(!rest.length)return false;
   queue=rest;qi=0;
   // a session started with a smaller size is topped up to the current size
@@ -26035,7 +26053,7 @@ function resumeSess(m){
 }
 function sessLeft(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return 0;
-  const done=doneSet(),n=ss.codes.slice(ss.qi).filter(c=>!done.has(c)).length;if(!n)return 0;
+  const done=doneSet(),n=ss.codes.slice(ss.qi).filter(c=>m==='learn'?availNow(c):!done.has(c)).length;if(!n)return 0;
   if(m==='learn'){const pl=planToday();return Math.min(Math.max(n,S.sessSize-ss.qi),n+pl.rev+pl.nw);}return n;
 }
 function startLearn(){
@@ -26114,7 +26132,7 @@ document.querySelectorAll('#confRow button').forEach(b=>b.onclick=()=>{
   if(!picked||answered)return;answer(picked.btn,picked.opt,picked.q,b.dataset.c==='sure');
 });
 let curQ=null, autoTimer=null, qStart=0;
-function fmtIv(ts){const d=Math.round((ts-dayStartTs(0))/DAY);return d<=1?'завтра':('через '+d+' дн.')}
+function fmtIv(ts){if(ts<dayStartTs(1))return 'сегодня, через '+Math.max(1,Math.round((ts-Date.now())/HOUR))+' ч';const d=Math.round((ts-dayStartTs(0))/DAY);return d<=1?'завтра':('через '+d+' дн.')}
 function answer(btn,opt,q,sure){
   if(answered)return;answered=true;curQ=q;
   const ok=!!opt.c;
@@ -26139,19 +26157,23 @@ function answer(btn,opt,q,sure){
     if(mode==='mistakes'){d.mPrac=d.mPrac||[];if(!d.mPrac.includes(q.code))d.mPrac.push(q.code);}
     if(practice){
       logAns(q.code,ok,sure,'p');
-      msg=(ok?'✓ верно':'✗ неверно')+' · разбор ошибки, в «Учить» вопрос вернётся завтра';
+      msg=(ok?'✓ верно':'✗ неверно')+' · разбор ошибки, в «Учить» вопрос вернётся '+fmtIv(p.due);
       $('autoMsg').textContent=msg;saveSess();
       if(ok&&sure&&S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}else $('nextBtn').classList.remove('hidden');
       return;
     }
+    const firstToday=shownToday(q.code)===0;
     if(!d.done.includes(q.code))d.done.push(q.code);
+    d.cnt=d.cnt||{};d.cnt[q.code]=(d.cnt[q.code]||0)+1;
     if(mode==='learn'){if(wasNew)d.nNew++;else d.nRev++;}
     logAns(q.code,ok,sure,mode[0],!wasNew&&p.last&&p.last!==lday());
-    schedule(p,ok,sure);
+    schedule(p,ok,sure,firstToday,wasNew);
     if(!ok){if(!S.mistakes.includes(q.code))S.mistakes.push(q.code)}
     else if(sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1)}
-    msg=!ok?'✗ неверно · вернётся завтра'
-      :(!sure?'✓ верно, но с сомнением · вернётся завтра'
+    msg=!ok?('✗ неверно · вернётся '+fmtIv(p.due))
+      :(sure&&p.lvl===0)?('✓ верно и уверенно '+p.c+'/'+(S.needSure||2)+' · повтор '+fmtIv(p.due))
+      :(sure&&p.lvl===1&&p.due===addDaysTs(1))?('✓ '+(S.needSure||2)+' раза уверенно · дальше по плану: завтра, потом 3, 7, 14, 30 дн.')
+      :(!sure?('✓ верно, но с сомнением · вернётся '+fmtIv(p.due))
       :('✓ верно и уверенно · следующий повтор '+fmtIv(p.due)));
   }
   $('autoMsg').textContent=msg;
@@ -26295,7 +26317,7 @@ function mergeState(loc,rem){
   migrateState(out);   // an old (v1) backup/remote copy is converted, never dropped
   const la=(loc.log||[]),lb=(rem.log||[]);out.log=(la.length>=lb.length?la:lb).slice();
   out.day=(loc.day&&rem.day&&loc.day.d===rem.day.d)?{d:loc.day.d,done:Array.from(new Set([...(loc.day.done||[]),...(rem.day.done||[])])),nNew:Math.max(loc.day.nNew||0,rem.day.nNew||0),nRev:Math.max(loc.day.nRev||0,rem.day.nRev||0),bNew:Math.max(loc.day.bNew||0,rem.day.bNew||0),bRev:Math.max(loc.day.bRev||0,rem.day.bRev||0)}:(loc.day||rem.day);
-  out.v=2;out.newPerDay=loc.newPerDay||rem.newPerDay||20;out.revPerDay=loc.revPerDay||rem.revPerDay||100;
+  out.v=3;out.newPerDay=loc.newPerDay||rem.newPerDay||20;out.revPerDay=loc.revPerDay||rem.revPerDay||100;
   return out;
 }
 async function pullState(){
