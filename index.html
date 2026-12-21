@@ -26016,16 +26016,16 @@ function buildLearnQueue(){
 }
 function buildMistakeQueue(){
   const set=new Set(S.mistakes),prac=new Set(dayState().mPrac||[]);
-  return shuffle(QUESTIONS.filter(q=>set.has(q.code)&&!prac.has(q.code)));
+  return shuffle(pool().filter(q=>set.has(q.code)&&!prac.has(q.code)));
 }
 function saveSess(){
-  if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
+  if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
   persist();
 }
 function resumeSess(m){
-  const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m)return false;
+  const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return false;
   const done=m==='mistakes'?new Set(dayState().mPrac||[]):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
-  const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&!done.has(q.code));
+  const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&!done.has(q.code)&&(S.topic==='both'||q.topic===S.topic));
   if(!rest.length)return false;
   queue=rest;qi=0;
   // a session started with a smaller size is topped up to the current size
@@ -26034,7 +26034,7 @@ function resumeSess(m){
   return true;
 }
 function sessLeft(m){
-  const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m)return 0;
+  const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return 0;
   const done=doneSet(),n=ss.codes.slice(ss.qi).filter(c=>!done.has(c)).length;if(!n)return 0;
   if(m==='learn'){const pl=planToday();return Math.min(Math.max(n,S.sessSize-ss.qi),n+pl.rev+pl.nw);}return n;
 }
@@ -26100,7 +26100,7 @@ function renderQ(){
     b.onclick=()=>pick(b,opt,q);wrap.appendChild(b);
     curEl.push({el:b,c:opt.c,text:primO(opt),opt});
   });
-  if(mode==='learn'||mode==='mistakes'){S.sess={d:lday(),mode,codes:queue.map(x=>x.code),qi};persist();}
+  if(mode==='learn'||mode==='mistakes'){S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(x=>x.code),qi};persist();}
 }
 // step 1: pick an option (can change), step 2: say "knew" or "doubted" -> result
 function pick(btn,opt,q){
