@@ -136,7 +136,7 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
     <div class="muted" id="tdNote" style="font-size:12px;margin-top:8px"></div>
   </div>
   <button class="btn" id="goLearn">📚 Учить
-    <small id="learnSub">15 вопросов: до 10 повторов + 5 новых</small></button>
+    <small id="learnSub">28 вопросов: до 19 повторов + 9 новых</small></button>
   <button class="btn alt" id="goAll">📖 Весь банк по порядку
     <small id="allSub">Пройти все вопросы подряд, с сохранением места</small></button>
   <button class="btn alt" id="goExam">📝 Экзамен на время
@@ -164,6 +164,8 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
   <div class="card">
     <div class="muted" style="font-size:13px;margin-bottom:4px">Настройки</div>
     <label class="toggle"><span>Авто-переход при верном ответе</span><input type="checkbox" id="setAuto"></label>
+    <div class="toggle" style="display:block"><span>Вопросов в одной сессии «Учить»</span>
+      <div class="seg" id="sessSeg"><button data-n="15">15</button><button data-n="28">28 · как ULC Air Law</button><button data-n="40">40 · обе темы ULC</button></div></div>
     <label class="toggle"><span>Новых вопросов в день</span><input type="number" id="setNew" min="0" max="300" step="5"></label>
     <label class="toggle"><span>Максимум повторов в день</span><input type="number" id="setRev" min="10" max="1000" step="10"></label>
     <label class="toggle"><span>Цель, минут в день</span><input type="number" id="setGoal" min="5" max="600" step="5"></label>
@@ -25775,6 +25777,7 @@ if(!S.lastGoalDate)S.lastGoalDate='';
 if(!S.lang)S.lang='en';
 if(!S.newPerDay)S.newPerDay=20;
 if(!S.revPerDay)S.revPerDay=100;
+if(!S.sessSize)S.sessSize=28;
 if(!S.log)S.log=[];
 // migrate old level-based progress to streak model (keeps existing progress)
 for(const c in S.prog){const p=S.prog[c];if(p.streak===undefined){p.streak=(p.lvl>=4?5:(p.lvl||0));delete p.lvl;}}
@@ -25894,7 +25897,8 @@ function refreshHome(){
   const pl=planToday(),d=dayState(),left=sessLeft('learn');
   $('tdNew').textContent=pl.nw;$('tdRev').textContent=pl.rev;$('tdDone').textContent=d.done.length;
   $('tdNote').textContent=(pl.due>pl.rev?('Просрочено ещё '+(pl.due-pl.rev)+' — перенесётся на следующие дни. '):'')+'Завтра к повторению ≈ '+tomorrowLoad()+'.';
-  $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?'15 вопросов: до 10 повторов + 5 новых':'План на сегодня выполнен');
+  $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):'План на сегодня выполнен');
+  document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
   $('setNew').value=S.newPerDay;$('setRev').value=S.revPerDay;
   $('setAuto').checked=S.auto;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
 }
@@ -25910,6 +25914,7 @@ function renderBigStats(){
   });
 }
 $('setAuto').onchange=e=>{S.auto=e.target.checked;persist()};
+document.querySelectorAll('#sessSeg button').forEach(b=>b.onclick=()=>{S.sessSize=+b.dataset.n;persist();refreshHome()});
 $('setNew').onchange=e=>{let v=parseInt(e.target.value);if(isNaN(v))v=20;v=Math.max(0,Math.min(300,v));S.newPerDay=v;e.target.value=v;persist();refreshHome()};
 $('setRev').onchange=e=>{let v=parseInt(e.target.value)||100;v=Math.max(10,Math.min(1000,v));S.revPerDay=v;e.target.value=v;persist();refreshHome()};
 $('setGoal').onchange=e=>{let v=parseInt(e.target.value)||60;v=Math.max(5,Math.min(600,v));S.goal=v;e.target.value=v;persist();updateGoal()};
@@ -25971,7 +25976,7 @@ async function translateCard(q,qEl,optEls){
 
 /* ---------- LEARN / MISTAKES queue (v2: daily plan, no same-day repeats) ---------- */
 let mode='learn', queue=[], qi=0, answered=false, curEl=[], picked=null;
-const SESSION_REV=10, SESSION_NEW=5;
+const sessRev=()=>Math.round(S.sessSize*2/3), sessNew=()=>S.sessSize-sessRev();
 function isNew(q){const p=S.prog[q.code];return !p||!(p.seen>0)}
 function doneSet(){return new Set(dayState().done)}
 function revLeft(){const d=dayState();return Math.max(0,S.revPerDay+d.bRev-d.nRev)}
@@ -25996,9 +26001,10 @@ function tomorrowLoad(){
 }
 function buildLearnQueue(){
   const pl=planToday();
-  let r=Math.min(SESSION_REV,pl.rev), n=Math.min(SESSION_NEW,pl.nw);
-  if(r<SESSION_REV) n=Math.min(pl.nw, n+(SESSION_REV-r));
-  if(n<SESSION_NEW) r=Math.min(pl.rev, r+(SESSION_NEW-n));
+  const R=sessRev(),N=sessNew();
+  let r=Math.min(R,pl.rev), n=Math.min(N,pl.nw);
+  if(r<R) n=Math.min(pl.nw, n+(R-r));
+  if(n<N) r=Math.min(pl.rev, r+(N-n));
   return shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n)));
 }
 function buildMistakeQueue(){
