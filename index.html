@@ -26091,7 +26091,7 @@ function startMistakes(){
   mode='mistakes';
   if(!resumeSess('mistakes')){
     queue=buildMistakeQueue();qi=0;
-    if(!queue.length){alert(S.mistakes.length?'Все ошибки сегодня уже разобраны. Они вернутся в «Учить» по графику.':'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
+    if(!queue.length){alert(S.mistakes.length?'Все ошибки сегодня разобраны верно и уверенно. Они вернутся в «Учить» по графику.':'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
   }
   show('quiz');renderQ();
 }
@@ -26154,10 +26154,11 @@ function answer(btn,opt,q,sure){
   }else{
     const wasNew=isNew(q), p=prog(q.code), d=dayState();
     const practice=mode==='mistakes'&&d.done.includes(q.code);
-    if(mode==='mistakes'){d.mPrac=d.mPrac||[];if(!d.mPrac.includes(q.code))d.mPrac.push(q.code);}
+    if(mode==='mistakes'){d.mPrac=d.mPrac||[];const i=d.mPrac.indexOf(q.code);
+      if(ok&&sure){if(i<0)d.mPrac.push(q.code);} else if(i>=0)d.mPrac.splice(i,1);}
     if(practice){
       logAns(q.code,ok,sure,'p');
-      msg=(ok?'✓ верно':'✗ неверно')+' · разбор ошибки, в «Учить» вопрос вернётся '+fmtIv(p.due);
+      msg=(ok&&sure?'✓ верно':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках'))+' · в «Учить» вернётся '+fmtIv(p.due);
       $('autoMsg').textContent=msg;saveSess();
       if(ok&&sure&&S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}else $('nextBtn').classList.remove('hidden');
       return;
