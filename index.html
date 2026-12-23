@@ -25903,7 +25903,7 @@ function refreshHome(){
   $('stLearned').textContent=learned;
   $('stProgress').textContent=inprog;
   $('stNew').textContent=fresh;
-  $('stMistakes').textContent=S.mistakes.length;
+  {const inT=pool().filter(q=>S.mistakes.includes(q.code)).length,all=S.mistakes.length;$('stMistakes').textContent=inT+(all>inT?(' (+'+(all-inT)+' в другой теме)'):'');}
   $('stAnswered').textContent=S.ans;
   $('stAcc').textContent=S.ans?Math.round(S.correct/S.ans*100)+'%':'—';
   const pos=S.allPos[S.topic]||0;
@@ -26033,8 +26033,8 @@ function buildLearnQueue(){
   return shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n)));
 }
 function buildMistakeQueue(){
-  const set=new Set(S.mistakes),prac=new Set(dayState().mPrac||[]);
-  return shuffle(pool().filter(q=>set.has(q.code)&&!prac.has(q.code)));
+  const set=new Set(S.mistakes);
+  return shuffle(pool().filter(q=>set.has(q.code)));
 }
 function saveSess(){
   if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
@@ -26042,7 +26042,7 @@ function saveSess(){
 }
 function resumeSess(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return false;
-  const done=m==='mistakes'?new Set(dayState().mPrac||[]):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
+  const done=m==='mistakes'?new Set(QUESTIONS.map(q=>q.code).filter(c=>!S.mistakes.includes(c))):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
   const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&(m==='learn'?availNow(q.code):!done.has(q.code))&&(S.topic==='both'||q.topic===S.topic));
   if(!rest.length)return false;
   queue=rest;qi=0;
@@ -26091,7 +26091,7 @@ function startMistakes(){
   mode='mistakes';
   if(!resumeSess('mistakes')){
     queue=buildMistakeQueue();qi=0;
-    if(!queue.length){alert(S.mistakes.length?'Все ошибки сегодня разобраны верно и уверенно. Они вернутся в «Учить» по графику.':'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
+    if(!queue.length){const other=S.mistakes.length;alert(other?('В этой теме ошибок нет. Ещё '+other+' в другой теме — выберите её или «Обе».'):'Список ошибок пуст. Ошибки появляются после неверных ответов.');return}
   }
   show('quiz');renderQ();
 }
@@ -26154,11 +26154,10 @@ function answer(btn,opt,q,sure){
   }else{
     const wasNew=isNew(q), p=prog(q.code), d=dayState();
     const practice=mode==='mistakes'&&d.done.includes(q.code);
-    if(mode==='mistakes'){d.mPrac=d.mPrac||[];const i=d.mPrac.indexOf(q.code);
-      if(ok&&sure){if(i<0)d.mPrac.push(q.code);} else if(i>=0)d.mPrac.splice(i,1);}
+    if(mode==='mistakes'&&ok&&sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1);}
     if(practice){
       logAns(q.code,ok,sure,'p');
-      msg=(ok&&sure?'✓ верно':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках'))+' · в «Учить» вернётся '+fmtIv(p.due);
+      msg=(ok&&sure?'✓ верно · убран из ошибок':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках'))+' · в «Учить» вернётся '+fmtIv(p.due);
       $('autoMsg').textContent=msg;saveSess();
       if(ok&&sure&&S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}else $('nextBtn').classList.remove('hidden');
       return;
