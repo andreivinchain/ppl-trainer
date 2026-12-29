@@ -164,6 +164,7 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
   <div class="card">
     <div class="muted" style="font-size:13px;margin-bottom:4px">Настройки</div>
     <label class="toggle"><span>Авто-переход при верном ответе</span><input type="checkbox" id="setAuto"></label>
+    <label class="toggle"><span>Похожие вопросы подряд</span><input type="checkbox" id="setGroup"></label>
     <div class="toggle" style="display:block"><span>Вопросов в одной сессии «Учить»</span>
       <div class="seg" id="sessSeg"><button data-n="15">15</button><button data-n="28">28 · как ULC Air Law</button><button data-n="40">40 · обе темы ULC</button></div></div>
     <label class="toggle"><span>Повтор в тот же день через, ч (0 — выкл.)</span><input type="number" id="setSameDay" min="0" max="12" step="1"></label>
@@ -27508,6 +27509,7 @@ if(!S.newPerDay)S.newPerDay=20;
 if(!S.revPerDay)S.revPerDay=100;
 if(!S.sessSize)S.sessSize=28;
 if(S.sameDayH===undefined)S.sameDayH=5;
+if(S.groupSim===undefined)S.groupSim=true;
 if(!S.needSure)S.needSure=2;
 if(!S.log)S.log=[];
 // migrate old level-based progress to streak model (keeps existing progress)
@@ -27633,7 +27635,7 @@ function refreshHome(){
   $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):(pl.newAvail>0&&todayMin()<S.goal?'План выполнен · до цели по времени — новые вопросы':'План на сегодня выполнен'));
   document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
   $('setNew').value=S.newPerDay;$('setSameDay').value=S.sameDayH;$('setNeed').value=S.needSure;$('setRev').value=S.revPerDay;
-  $('setAuto').checked=S.auto;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
+  $('setAuto').checked=S.auto;$('setGroup').checked=S.groupSim!==false;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
 }
 function renderBigStats(){
   const st=computeStats();
@@ -27647,6 +27649,7 @@ function renderBigStats(){
   });
 }
 $('setAuto').onchange=e=>{S.auto=e.target.checked;persist()};
+$('setGroup').onchange=e=>{S.groupSim=e.target.checked;persist()};
 document.querySelectorAll('#sessSeg button').forEach(b=>b.onclick=()=>{S.sessSize=+b.dataset.n;persist();refreshHome()});
 $('setSameDay').onchange=e=>{let v=parseInt(e.target.value);if(isNaN(v))v=5;v=Math.max(0,Math.min(12,v));S.sameDayH=v;e.target.value=v;persist()};
 $('setNeed').onchange=e=>{let v=parseInt(e.target.value)||2;v=Math.max(1,Math.min(5,v));S.needSure=v;e.target.value=v;persist()};
@@ -27747,11 +27750,32 @@ function buildLearnQueue(){
   let r=Math.min(R,pl.rev), n=Math.min(N,pl.nw);
   if(r<R) n=Math.min(pl.nw, n+(R-r));
   if(n<N) r=Math.min(pl.rev, r+(N-n));
-  return shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n)));
+  return withSiblings(shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n))));
 }
+// similar questions (same number, other version; or the same wording) go right after each other
+const FAM=(()=>{const norm=t=>t.toLowerCase().replace(/[^0-9a-ząćęłńóśźż]/g,'');
+  const byBase={},byStem={},m={};
+  QUESTIONS.forEach(q=>{const b=q.code.split('/')[0],st=q.topic+norm(q.q);(byBase[b]=byBase[b]||[]).push(q);(byStem[st]=byStem[st]||[]).push(q);});
+  QUESTIONS.forEach(q=>{const b=q.code.split('/')[0],st=q.topic+norm(q.q),seen=new Set([q.code]),out=[];
+    for(const x of (byBase[b]||[]).concat(byStem[st]||[])) if(!seen.has(x.code)){seen.add(x.code);out.push(x);}
+    m[q.code]=out;});
+  return m;})();
+function withSiblings(list,maxPer=3,maxExtra=12){
+  if(!S.groupSim)return list;
+  const inPool=new Set(pool().map(q=>q.code)),used=new Set(list.map(q=>q.code)),out=[];let extra=0;
+  for(const q of list){out.push(q);
+    let k=0;
+    for(const sb of FAM[q.code]||[]){
+      if(k>=maxPer||extra>=maxExtra)break;
+      if(used.has(sb.code)||!inPool.has(sb.code)||shownToday(sb.code)>=1)continue;
+      used.add(sb.code);out.push(sb);k++;extra++;
+    }}
+  return out;
+}
+function isSibling(a,b){return !!(a&&b&&(FAM[a.code]||[]).some(x=>x.code===b.code))}
 function buildMistakeQueue(){
   const set=new Set(S.mistakes);
-  return shuffle(pool().filter(q=>set.has(q.code)));
+  return withSiblings(shuffle(pool().filter(q=>set.has(q.code))));
 }
 function saveSess(){
   if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
@@ -27819,7 +27843,7 @@ function renderQ(){
   $('quizBar').style.width=(qi/queue.length*100)+'%';
   $('quizCount').textContent=(qi+1)+'/'+queue.length;
   const p=S.prog[q.code];
-  const tag=mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор'));
+  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'');
   $('qTopic').textContent=q.topic+' · '+tag;$('qCode').textContent=q.code;
   $('qText').textContent=primQ(q);
   $('qEn').textContent=secQ(q);
