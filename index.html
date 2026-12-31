@@ -134,6 +134,7 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
       <div><b id="tdDone">0</b><span>Уже сделано</span></div>
     </div>
     <div class="muted" id="tdNote" style="font-size:12px;margin-top:8px"></div>
+    <div class="hidden" id="tdWarn" style="font-size:13px;margin-top:8px;padding:8px 10px;border-left:3px solid #e0a030;background:rgba(224,160,48,.12);border-radius:6px"></div>
   </div>
   <button class="btn" id="goLearn">📚 Учить
     <small id="learnSub">28 вопросов: до 19 повторов + 9 новых</small></button>
@@ -143,6 +144,8 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
     <small>Случайные вопросы как на реальном тесте, порог 75%</small></button>
   <button class="btn alt" id="goMistakes">🔁 Работа над ошибками
     <small>Только вопросы, где вы ошибались</small></button>
+  <button class="btn alt" id="goHard">🎯 Трудные вопросы
+    <small id="hardSub">Где вы ошибались 2 раза и больше</small></button>
 
   <div class="card" id="statsCard" style="margin-top:14px">
     <div class="stat"><span>Выучено</span><b id="stLearned">0</b></div>
@@ -27631,9 +27634,11 @@ function refreshHome(){
   renderBigStats();
   const pl=planToday(),d=dayState(),left=sessLeft('learn');
   $('tdNew').textContent=pl.nw;$('tdRev').textContent=pl.rev;$('tdDone').textContent=d.done.length;
+  $('tdWarn').classList.toggle('hidden',pl.due-pl.rev<=50);$('tdWarn').textContent='⚠️ Хвост повторов: '+(pl.due-pl.rev)+'. Опоздавшие повторы забываются — сначала разберите их: в настройках поставьте «Новых в день» 0 и «Максимум повторов» 200–250, пока хвост не уйдёт.';
   $('tdNote').textContent=(pl.due>pl.rev?('Просрочено ещё '+(pl.due-pl.rev)+' — перенесётся на следующие дни. '):'')+'Завтра к повторению ≈ '+tomorrowLoad()+'.';
   $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):(pl.newAvail>0&&todayMin()<S.goal?'План выполнен · до цели по времени — новые вопросы':'План на сегодня выполнен'));
   document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
+  {const ec=errCounts(),nh=pool().filter(q=>isHard(q.code,ec)).length;$('hardSub').textContent=nh?('Где вы ошибались 2+ раза · '+nh+' вопросов'):'Где вы ошибались 2 раза и больше · пока нет';}
   $('setNew').value=S.newPerDay;$('setSameDay').value=S.sameDayH;$('setNeed').value=S.needSure;$('setRev').value=S.revPerDay;
   $('setAuto').checked=S.auto;$('setGroup').checked=S.groupSim!==false;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
 }
@@ -27740,7 +27745,10 @@ function tomorrowLoad(){
 // plan done but daily minutes goal not reached -> top up with new questions (a full session)
 function autoTopUp(){
   const pl=planToday();
-  if(pl.rev+pl.nw===0&&pl.newAvail>0&&todayMin()<S.goal){dayState().bNew+=S.sessSize;persist();return true}
+  if(pl.rev+pl.nw===0&&todayMin()<S.goal){
+    if(pl.due>0){dayState().bRev+=S.sessSize;persist();return true}       // backlog of reviews first
+    if(pl.newAvail>0){dayState().bNew+=S.sessSize;persist();return true}
+  }
   return false;
 }
 function buildLearnQueue(){
@@ -27762,28 +27770,32 @@ const FAM=(()=>{const norm=t=>t.toLowerCase().replace(/[^0-9a-ząćęłńóśź�
   return m;})();
 function withSiblings(list,maxPer=3,maxExtra=12){
   if(!S.groupSim)return list;
-  const inPool=new Set(pool().map(q=>q.code)),used=new Set(list.map(q=>q.code)),out=[];let extra=0;
+  const inPool=new Set(pool().map(q=>q.code)),used=new Set(list.map(q=>q.code)),out=[];let extra=0;const back=backlog()>0;
   for(const q of list){out.push(q);
     let k=0;
     for(const sb of FAM[q.code]||[]){
       if(k>=maxPer||extra>=maxExtra)break;
       if(used.has(sb.code)||!inPool.has(sb.code)||shownToday(sb.code)>=1)continue;
+      if(back&&isNew(sb))continue;
       used.add(sb.code);out.push(sb);k++;extra++;
     }}
   return out;
 }
+function errCounts(){const m={};(S.log||[]).forEach(([c,d,f])=>{if(!(f&1))m[c]=(m[c]||0)+1});return m}
+function isHard(c,ec){return ((ec||errCounts())[c]||0)>=2}
+function backlog(){const pl=planToday();return Math.max(0,pl.due-pl.rev)}
 function isSibling(a,b){return !!(a&&b&&(FAM[a.code]||[]).some(x=>x.code===b.code))}
 function buildMistakeQueue(){
   const set=new Set(S.mistakes);
   return withSiblings(shuffle(pool().filter(q=>set.has(q.code))));
 }
 function saveSess(){
-  if(mode==='learn'||mode==='mistakes') S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
+  if(mode==='learn'||mode==='mistakes'||mode==='hard') S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(q=>q.code),qi:answered?qi+1:qi};
   persist();
 }
 function resumeSess(m){
   const ss=S.sess;if(!ss||ss.d!==lday()||ss.mode!==m||(ss.topic||'both')!==S.topic)return false;
-  const done=m==='mistakes'?new Set(QUESTIONS.map(q=>q.code).filter(c=>!S.mistakes.includes(c))):doneSet(),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
+  const done=m==='mistakes'?new Set(QUESTIONS.map(q=>q.code).filter(c=>!S.mistakes.includes(c))):(m==='hard'?new Set():doneSet()),byCode={};QUESTIONS.forEach(q=>byCode[q.code]=q);
   const rest=ss.codes.slice(ss.qi).map(c=>byCode[c]).filter(q=>q&&(m==='learn'?availNow(q.code):!done.has(q.code))&&(S.topic==='both'||q.topic===S.topic));
   if(!rest.length)return false;
   queue=rest;qi=0;
@@ -27828,6 +27840,15 @@ function startAll(){
   if(!queue.length){alert('Все оставшиеся вопросы по порядку вы уже отвечали сегодня.');return}
   show('quiz');renderQ();
 }
+function startHard(){
+  mode='hard';
+  if(!resumeSess('hard')){
+    const ec=errCounts();
+    queue=shuffle(pool().filter(q=>isHard(q.code,ec))).slice(0,30);qi=0;
+    if(!queue.length){alert('Трудных вопросов в этой теме нет. Трудным считается вопрос, где вы ошиблись 2 раза и больше.');return}
+  }
+  show('quiz');renderQ();
+}
 function startMistakes(){
   mode='mistakes';
   if(!resumeSess('mistakes')){
@@ -27843,7 +27864,7 @@ function renderQ(){
   $('quizBar').style.width=(qi/queue.length*100)+'%';
   $('quizCount').textContent=(qi+1)+'/'+queue.length;
   const p=S.prog[q.code];
-  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'');
+  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'')+(mode!=='review'&&isHard(q.code)?' · 🎯 трудный':'');
   $('qTopic').textContent=q.topic+' · '+tag;$('qCode').textContent=q.code;
   $('qText').textContent=primQ(q);
   $('qEn').textContent=secQ(q);
@@ -27860,7 +27881,7 @@ function renderQ(){
     b.onclick=()=>pick(b,opt,q);wrap.appendChild(b);
     curEl.push({el:b,c:opt.c,text:primO(opt),opt});
   });
-  if(mode==='learn'||mode==='mistakes'){S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(x=>x.code),qi};persist();}
+  if(mode==='learn'||mode==='mistakes'||mode==='hard'){S.sess={d:lday(),mode,topic:S.topic,codes:queue.map(x=>x.code),qi};persist();}
 }
 // step 1: pick an option (can change), step 2: say "knew" or "doubted" -> result
 function pick(btn,opt,q){
@@ -27888,7 +27909,7 @@ function answer(btn,opt,q,sure){
   });
   $('quizBar').style.width=((qi+1)/queue.length*100)+'%';
   if(q.note){$('qNote').textContent='⚠️ '+q.note;$('qNote').classList.remove('hidden');}
-  if(EXPL[q.code]){$('explBtn').classList.remove('hidden');if(!ok||!sure)showExpl(q);}
+  if(EXPL[q.code]){$('explBtn').classList.remove('hidden');if(!ok||!sure||isHard(q.code))showExpl(q);}
   S.ans++;if(ok)S.correct++;
   let msg;
   if(mode==='review'){
@@ -27896,7 +27917,7 @@ function answer(btn,opt,q,sure){
     logAns(q.code,ok,sure,'r');
   }else{
     const wasNew=isNew(q), p=prog(q.code), d=dayState();
-    const practice=mode==='mistakes'&&d.done.includes(q.code);
+    const practice=(mode==='mistakes'||mode==='hard')&&d.done.includes(q.code);
     if(mode==='mistakes'&&ok&&sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1);}
     if(practice){
       logAns(q.code,ok,sure,'p');
@@ -27931,8 +27952,8 @@ function advanceQuiz(){
   if(mode==='all'){const all=pool().slice().sort((a,b)=>a.code<b.code?-1:1);S.allPos[S.topic]=all.findIndex(x=>x.code===queue[qi-1].code)+1;persist()}
   if(qi>=queue.length){
     if(mode==='all'&&(S.allPos[S.topic]||0)>=pool().length){S.allPos[S.topic]=0;persist();alert('Вы прошли весь банк по этой теме! 🎉')}
-    if(mode==='learn'||mode==='mistakes'){S.sess=null;persist();}
-    if(mode==='learn'){const pl=planToday();if(!pl.rev&&!pl.nw&&!(pl.newAvail>0&&todayMin()<S.goal)){showDone();return}}
+    if(mode==='learn'||mode==='mistakes'||mode==='hard'){S.sess=null;persist();}
+    if(mode==='learn'){const pl=planToday();if(!pl.rev&&!pl.nw&&!((pl.newAvail>0||pl.due>0)&&todayMin()<S.goal)){showDone();return}}
     finishQuiz()
   }else renderQ()
 }
@@ -28023,6 +28044,7 @@ $('goLearn').onclick=startLearn;
 $('goAll').onclick=startAll;
 $('goExam').onclick=openExamSetup;
 $('goMistakes').onclick=startMistakes;
+$('goHard').onclick=startHard;
 
 /* ================= CLOUD SYNC (Supabase) ================= */
 /* === ВСТАВЬТЕ СВОИ ДАННЫЕ SUPABASE (см. инструкцию) === */
