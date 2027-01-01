@@ -239,6 +239,7 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
   </div>
   <div class="card">
     <div class="qmeta"><span id="qTopic"></span><span id="qCode"></span></div>
+    <div class="hidden" id="qSib" style="font-size:13px;margin:2px 0 6px;padding:7px 10px;border-left:3px solid var(--acc);background:rgba(61,165,255,.12);border-radius:6px">🔁 Тот же вопрос, что и предыдущий, но с другим набором ответов. Прочитайте все варианты: правильный ответ может быть другим.</div>
     <div class="qtext" id="qText"></div>
     <div class="en" id="qEn"></div>
     <div class="tr hidden" id="qTr"></div>
@@ -27792,7 +27793,8 @@ function buildLearnQueue(){
   let r=Math.min(R,pl.rev), n=Math.min(N,pl.nw);
   if(r<R) n=Math.min(pl.nw, n+(R-r));
   if(n<N) r=Math.min(pl.rev, r+(N-n));
-  return withSiblings(shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n))));
+  // variants pulled in next to their pair do not make the cycle longer than the chosen size
+  return withSiblings(shuffle(pl.dl.slice(0,r).concat(shuffle(pl.nl).slice(0,n)))).slice(0,S.sessSize);
 }
 // similar questions (same number, other version; or the same wording) go right after each other
 const FAM=(()=>{const norm=t=>t.toLowerCase().replace(/[^0-9a-ząćęłńóśźż]/g,'');
@@ -27802,16 +27804,26 @@ const FAM=(()=>{const norm=t=>t.toLowerCase().replace(/[^0-9a-ząćęłńóśź�
     for(const x of (byBase[b]||[]).concat(byStem[st]||[])) if(!seen.has(x.code)){seen.add(x.code);out.push(x);}
     m[q.code]=out;});
   return m;})();
-function withSiblings(list,maxPer=3,maxExtra=12){
+// exact duplicates in the ULC bank (same wording, same options, same answer under another number) = one card
+const TWIN=(()=>{const g={},m={};QUESTIONS.forEach(q=>{const k=q.topic+'|'+q.q.trim()+'|'+q.options.map(o=>(o.c?'*':'')+o.pl.trim()).sort().join('|');(g[k]=g[k]||[]).push(q.code)});
+  Object.values(g).forEach(v=>{if(v.length>1)v.forEach(c=>m[c]=v.filter(x=>x!==c))});return m})();
+function dedupeTwins(list){const seen=new Set();return list.filter(q=>{if(seen.has(q.code))return false;seen.add(q.code);(TWIN[q.code]||[]).forEach(t=>seen.add(t));return true})}
+// A sibling (same number other version, or same wording) is pulled in next to a question only when it helps:
+// the sibling is due anyway or is hard, or the question itself is new or hard. Calm reviews stay alone.
+function withSiblings(list,maxPer=2,maxExtra=Math.round((S.sessSize||28)/4)){
+  list=dedupeTwins(list);
   if(!S.groupSim)return list;
-  const inPool=new Set(pool().map(q=>q.code)),used=new Set(list.map(q=>q.code)),out=[];let extra=0;const back=backlog()>0;
+  const inPool=new Set(pool().map(q=>q.code)),used=new Set(),out=[];let extra=0;const back=backlog()>0;
+  list.forEach(q=>{used.add(q.code);(TWIN[q.code]||[]).forEach(t=>used.add(t))});
+  const hi=hardInfo(),due=new Set(planToday().dl.map(q=>q.code));
   for(const q of list){out.push(q);
-    let k=0;
+    let k=0;const strong=isNew(q)||isHard(q.code,hi);
     for(const sb of FAM[q.code]||[]){
       if(k>=maxPer||extra>=maxExtra)break;
       if(used.has(sb.code)||!inPool.has(sb.code)||shownToday(sb.code)>=1)continue;
       if(back&&isNew(sb))continue;
-      used.add(sb.code);out.push(sb);k++;extra++;
+      if(!(strong||due.has(sb.code)||isHard(sb.code,hi)))continue;
+      used.add(sb.code);(TWIN[sb.code]||[]).forEach(t=>used.add(t));out.push(sb);k++;extra++;
     }}
   return out;
 }
@@ -27822,7 +27834,9 @@ function hardInfo(){const m={};(S.log||[]).forEach(([c,d,f,md])=>{const r=m[c]||
   if((f&3)===3){if(r.last!==d){r.n++;r.last=d}}else{r.n=0;r.last=null}
   if(!(f&1))r.e++;});return m}
 function isHard(c,hi){const r=(hi||hardInfo())[c];return !!r&&r.e>=1&&r.n<2}
-function hardList(hi){hi=hi||hardInfo();return pool().filter(q=>isHard(q.code,hi)).sort((a,b)=>hi[b.code].e-hi[a.code].e||(a.code<b.code?-1:1))}
+function hardList(hi){hi=hi||hardInfo();return dedupeTwins(pool().filter(q=>isHard(q.code,hi)).sort((a,b)=>hi[b.code].e-hi[a.code].e||(a.code<b.code?-1:1)))}
+// a hard question already answered correctly with "Знал" today cannot move further today
+function hardToday(q,hi){const r=(hi||hardInfo())[q.code];return !(r&&r.n>=1&&r.last===lday())}
 function hardNote(c,was,ok,sure){
   const now=isHard(c);
   if(was&&!now)return ' · 🎉 убран из сложных';
@@ -27892,8 +27906,10 @@ function startAll(){
 function startHard(codes){
   mode='hard';const sub=Array.isArray(codes);
   if(sub||!resumeSess('hard')){
-    let L=hardList();if(sub){const s=new Set(codes);L=L.filter(q=>s.has(q.code))}
-    queue=shuffle(L.slice(0,30));qi=0;
+    const hi=hardInfo();let L=hardList(hi);if(sub){const s=new Set(codes);L=L.filter(q=>s.has(q.code))}
+    const A=L.filter(q=>hardToday(q,hi));
+    if(L.length&&!A.length){alert('Все эти сложные вопросы сегодня уже отвечены верно с «Знал». Второй раз засчитается завтра.');return}
+    queue=shuffle(A.slice(0,30));qi=0;
     if(!queue.length){alert('Сложных вопросов в этой теме нет. Сложный — где вы ошиблись и ещё не ответили верно с «Знал» в два разных дня подряд.');return}
   }
   show('quiz');renderQ();
@@ -27913,8 +27929,9 @@ function renderQ(){
   $('quizBar').style.width=(qi/queue.length*100)+'%';
   $('quizCount').textContent=(qi+1)+'/'+queue.length;
   const p=S.prog[q.code];
-  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'')+(mode!=='review'&&isHard(q.code)?' · 🎯 сложный':'');
+  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 вариант':'')+(mode!=='review'&&isHard(q.code)?' · 🎯 сложный':'');
   $('qTopic').textContent=q.topic+' · '+tag;$('qCode').textContent=q.code;
+  $('qSib').classList.toggle('hidden',!(qi>0&&mode!=='review'&&isSibling(queue[qi-1],q)));
   $('qText').textContent=primQ(q);
   $('qEn').textContent=secQ(q);
   $('qTr').classList.add('hidden');$('qTr').textContent='';
@@ -27968,8 +27985,9 @@ function answer(btn,opt,q,sure){
     const wasNew=isNew(q), p=prog(q.code), d=dayState(), wasHard=isHard(q.code);
     const practice=(mode==='mistakes'||mode==='hard')&&d.done.includes(q.code);
     if(mode==='mistakes'&&ok&&sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1);}
+    const twins=TWIN[q.code]||[];
     if(practice){
-      logAns(q.code,ok,sure,'p');
+      logAns(q.code,ok,sure,'p');twins.forEach(t=>logAns(t,ok,sure,'p'));
       msg=(mode==='hard'?(ok&&sure?'✓ верно':(ok?'✓ верно, но с сомнением':'✗ неверно'))
         :(ok&&sure?'✓ верно · убран из ошибок':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках')))
         +hardNote(q.code,wasHard,ok,sure)+' · в «Учить» вернётся '+fmtIv(p.due);
@@ -27983,6 +28001,8 @@ function answer(btn,opt,q,sure){
     if(mode==='learn'){if(wasNew)d.nNew++;else d.nRev++;}
     logAns(q.code,ok,sure,mode[0],!wasNew&&p.last&&p.last!==lday());
     schedule(p,ok,sure,firstToday,wasNew);
+    twins.forEach(t=>{S.prog[t]=JSON.parse(JSON.stringify(p));logAns(t,ok,sure,mode[0]);if(!d.done.includes(t))d.done.push(t);
+      if(!ok){if(!S.mistakes.includes(t))S.mistakes.push(t)}else if(sure){const mi=S.mistakes.indexOf(t);if(mi>=0)S.mistakes.splice(mi,1)}});
     if(!ok){if(!S.mistakes.includes(q.code))S.mistakes.push(q.code)}
     else if(sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1)}
     const needTxt=(p.need&&(!ok||!sure))?(' · теперь нужно '+p.need+' уверенных подряд'):'';
@@ -28111,7 +28131,8 @@ function noteItem(q,hi){
 function renderNotes(){
   const hi=hardInfo(),L=hardList(hi),hard=new Set(L.map(q=>q.code)),byCode={};L.forEach(q=>byCode[q.code]=q);
   $('notesHead').innerHTML='<b style="font-size:24px">'+L.length+'</b> сложных вопросов · '+(S.topic==='both'?'обе темы':S.topic);
-  $('notesTrain').textContent=L.length?('🎯 Тренировать сложные ('+Math.min(30,L.length)+' из '+L.length+')'):'🎉 Сложных вопросов нет';
+  const av=L.filter(q=>hardToday(q,hi)).length;
+  $('notesTrain').textContent=!L.length?'🎉 Сложных вопросов нет':(av?('🎯 Тренировать сложные ('+Math.min(30,av)+' из '+av+' на сегодня)'):'✓ На сегодня все сложные отвечены — продолжение завтра');
   $('notesTrain').disabled=!L.length;
   const cw=$('notesCards'),lw=$('notesList');cw.innerHTML='';lw.innerHTML='';
   const covered=new Set();
@@ -28119,7 +28140,7 @@ function renderNotes(){
     const hc=n.codes.filter(c=>hard.has(c));if(!hc.length)return;hc.forEach(c=>covered.add(c));
     const c=document.createElement('div');c.className='card ncard';
     c.innerHTML='<h3>'+n.t+'</h3><div class="sub">'+n.ru+' · сложных здесь: <b>'+hc.length+'</b></div>'+n.html;
-    const b=document.createElement('button');b.className='btn';b.textContent='🎯 Потренировать эти вопросы ('+hc.length+')';b.onclick=()=>{fromNotes=true;startHard(hc)};c.appendChild(b);
+    const b=document.createElement('button');b.className='btn';const hav=hc.filter(x=>hardToday(byCode[x],hi)).length;b.textContent=hav?('🎯 Потренировать эти вопросы ('+hav+')'):'✓ Сегодня уже отвечены — завтра ещё раз';b.onclick=()=>{fromNotes=true;startHard(hc)};c.appendChild(b);
     const d=document.createElement('details');const s=document.createElement('summary');s.textContent='Вопросы этой темы ('+hc.length+')';d.appendChild(s);
     d.addEventListener('toggle',()=>{if(d.open&&d.childNodes.length===1)hc.map(x=>byCode[x]).sort((a,b)=>hi[b.code].e-hi[a.code].e).forEach(q=>d.appendChild(noteItem(q,hi)))});
     c.appendChild(d);cw.appendChild(c);
