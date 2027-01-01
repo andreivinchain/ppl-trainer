@@ -27461,14 +27461,17 @@ function schedule(p,ok,sure,firstToday,wasNew){
   const soon=((S.sameDayH||0)>0&&firstToday)?Date.now()+S.sameDayH*HOUR:addDaysTs(1);
   if(ok&&sure){
     if(ahead){}
-    else if((p.lvl||0)===0){p.c=(p.c||0)+1;
-      if(p.c>=needFor(p)){p.lvl=1;p.c=0;p.gradN=needFor(p);delete p.need;p.due=addDaysTs(IVS[0]);} else p.due=soon;}
+    else if((p.lvl||0)===0){
+      // only one confident answer per day counts: the same-day repeat reinforces, the next day confirms
+      if((p.c||0)>0&&p.cday===lday()){p.sameDay=1;p.due=addDaysTs(1);}
+      else{p.c=(p.c||0)+1;p.cday=lday();p.sameDay=0;
+        if(p.c>=needFor(p)){p.lvl=1;p.c=0;p.gradN=needFor(p);delete p.need;delete p.cday;p.due=addDaysTs(IVS[0]);} else p.due=soon;}}
     else {p.lvl=(p.lvl||0)+1;p.due=addDaysTs(IVS[Math.min(p.lvl-1,IVS.length-1)]);}
     p.weak=false;p.streak=(p.streak||0)+1;
   }else{
     // a question that is not new and is answered wrong or with doubt needs one more confident answer (2 -> 3), not more
     if(!wasNew)p.need=(S.needSure||2)+1;
-    p.lvl=0;p.c=0;p.due=soon;p.weak=true;p.streak=0;
+    p.lvl=0;p.c=0;delete p.cday;p.due=soon;p.weak=true;p.streak=0;
   }
   p.last=lday();
 }
@@ -27936,6 +27939,7 @@ function answer(btn,opt,q,sure){
     else if(sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1)}
     const needTxt=(p.need&&(!ok||!sure))?(' · теперь нужно '+p.need+' уверенных подряд'):'';
     msg=!ok?('✗ неверно · вернётся '+fmtIv(p.due)+needTxt)
+      :(sure&&p.lvl===0&&p.sameDay)?('✓ верно · закрепили, но засчитывается один уверенный ответ в день ('+p.c+'/'+needFor(p)+') · проверка завтра')
       :(sure&&p.lvl===0)?('✓ верно и уверенно '+p.c+'/'+needFor(p)+' · повтор '+fmtIv(p.due))
       :(sure&&p.lvl===1&&p.due===addDaysTs(1))?('✓ '+(p.gradN||S.needSure||2)+' раза уверенно · дальше по плану: завтра, потом 3, 7, 14, 30 дн.')
       :(!sure?('✓ верно, но с сомнением · вернётся '+fmtIv(p.due)+needTxt)
