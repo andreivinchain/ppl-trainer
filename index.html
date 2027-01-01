@@ -90,6 +90,22 @@ header .sub{color:var(--mut);font-size:12px;margin-top:2px}
 a{color:var(--acc)}
 .fab{position:sticky;bottom:12px}
 .result-ok{color:var(--ok)} .result-bad{color:var(--bad)}
+.nq{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font-size:15px}
+.nq .h{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px;margin-bottom:4px}
+.nq .q{font-weight:600}.nq .qs{color:var(--mut);font-size:13px;margin-top:3px}
+.nq .a{margin-top:8px;padding:8px 10px;border-left:3px solid var(--ok);background:var(--okbg);border-radius:6px}
+.nq .as{color:var(--mut);font-size:13px;margin-top:3px}.nq .tq{color:var(--warn);font-size:13px;margin-top:3px}
+.nq details,.ncard details{margin-top:8px;font-size:14px}.nq summary,.ncard summary{cursor:pointer;color:var(--acc)}
+.ncard h3{margin:0;font-size:17px}.ncard .sub{color:var(--mut);font-size:13px;margin-bottom:6px}
+.ncard p{margin:8px 0;font-size:15px}.ncard ul{padding-left:18px;margin:6px 0}.ncard li{margin:4px 0;font-size:15px}
+.ru-i{display:block;color:var(--mut);font-size:13px;font-style:italic;margin-top:2px}
+.kv{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.kv td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.kv td small{display:block;color:var(--mut);font-size:12px}
+.lt td:first-child{width:74px;text-align:center}
+.lamp{display:inline-block;width:20px;height:20px;border-radius:50%}
+.dots{display:inline-flex;gap:3px}.dots i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lg{background:var(--ok)}.lr{background:var(--bad)}.lw{background:#eaf2fb}
+.band{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;margin:4px 0}.band small{display:block;color:var(--mut);font-size:12px}
+.bline{border-top:2px solid var(--acc);font-size:12px;font-weight:700;color:var(--acc);text-align:right;padding:2px 4px 0;margin-top:6px}
 kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
 </style>
 </head>
@@ -144,8 +160,10 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
     <small>Случайные вопросы как на реальном тесте, порог 75%</small></button>
   <button class="btn alt" id="goMistakes">🔁 Работа над ошибками
     <small>Только вопросы, где вы ошибались</small></button>
-  <button class="btn alt" id="goHard">🎯 Трудные вопросы
-    <small id="hardSub">Где вы ошибались 2 раза и больше</small></button>
+  <button class="btn alt" id="goHard">🎯 Сложные вопросы
+    <small id="hardSub">Где вы ошибались и ещё не закрепили</small></button>
+  <button class="btn alt" id="goNotes">📖 Конспект сложных
+    <small id="notesSub">Правила и ответы только по сложным вопросам</small></button>
 
   <div class="card" id="statsCard" style="margin-top:14px">
     <div class="stat"><span>Выучено</span><b id="stLearned">0</b></div>
@@ -292,6 +310,18 @@ kbd{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding
   <button class="btn alt" id="doneExtraNew">➕ Ещё 10 новых сверх плана<small></small></button>
   <button class="btn alt" id="doneExtraRev">➕ Ещё 10 повторов сверх лимита<small></small></button>
   <button class="btn" id="doneHome">На главную</button>
+</section>
+
+<!-- NOTES: dynamic cheat sheet of hard questions -->
+<section id="notes" class="hidden">
+  <div class="topbar"><button class="x" id="notesClose">×</button><b>📖 Конспект сложных</b><span></span></div>
+  <div class="card">
+    <div id="notesHead" style="font-size:16px"></div>
+    <div class="muted" style="font-size:13px;margin-top:6px">Сюда попадает каждый вопрос, где вы ошиблись. Вопрос уходит, когда вы ответите на него верно с «Знал» два раза подряд, и эти ответы будут в разные дни. Ответы в экзамене на время не считаются. К экзамену здесь останутся только действительно сложные.</div>
+    <button class="btn" id="notesTrain">🎯 Тренировать сложные</button>
+  </div>
+  <div id="notesCards"></div>
+  <div id="notesList"></div>
 </section>
 
 <!-- RESULT -->
@@ -27559,7 +27589,7 @@ function pool(){return S.topic==='both'?QUESTIONS:QUESTIONS.filter(q=>q.topic===
 function prog(code){return S.prog[code]||(S.prog[code]={streak:0,due:0,seen:0,r:MIG_ID,lvl:0})}
 function isLearned(p){return isLearnedV2(p)}
 let activeSession=false;
-function show(sec){['home','quiz','exam','examSetup','result','login','done'].forEach(s=>$(s).classList.add('hidden'));$(sec).classList.remove('hidden');window.scrollTo(0,0);activeSession=(sec==='quiz'||sec==='exam')}
+function show(sec){['home','quiz','exam','examSetup','result','login','done','notes'].forEach(s=>$(s).classList.add('hidden'));$(sec).classList.remove('hidden');window.scrollTo(0,0);activeSession=(sec==='quiz'||sec==='exam')}
 
 /* ---------- daily goal / time tracking ---------- */
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -27641,7 +27671,8 @@ function refreshHome(){
   $('tdNote').textContent=(pl.due>pl.rev?('Просрочено ещё '+(pl.due-pl.rev)+' — перенесётся на следующие дни. '):'')+'Завтра к повторению ≈ '+tomorrowLoad()+'.';
   $('learnSub').textContent=left?('Продолжить сессию · осталось '+left):(pl.rev+pl.nw?(S.sessSize+' вопросов: до '+sessRev()+' повторов + '+sessNew()+' новых'):(pl.newAvail>0&&todayMin()<S.goal?'План выполнен · до цели по времени — новые вопросы':'План на сегодня выполнен'));
   document.querySelectorAll('#sessSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.sessSize));
-  {const ec=errCounts(),nh=pool().filter(q=>isHard(q.code,ec)).length;$('hardSub').textContent=nh?('Где вы ошибались 2+ раза · '+nh+' вопросов'):'Где вы ошибались 2 раза и больше · пока нет';}
+  {const nh=hardList().length;$('hardSub').textContent=nh?('Где ошибались и ещё не закрепили · '+nh+' вопр., до 30 за раз'):'Сложных вопросов нет';
+   $('notesSub').textContent=nh?(nh+' вопросов · список сокращается сам'):'Пусто: ошибок нет или все закреплены';}
   $('setNew').value=S.newPerDay;$('setSameDay').value=S.sameDayH;$('setNeed').value=S.needSure;$('setRev').value=S.revPerDay;
   $('setAuto').checked=S.auto;$('setGroup').checked=S.groupSim!==false;$('setGoal').value=S.goal;$('setNotify').checked=S.notify;
 }
@@ -27784,8 +27815,23 @@ function withSiblings(list,maxPer=3,maxExtra=12){
     }}
   return out;
 }
-function errCounts(){const m={};(S.log||[]).forEach(([c,d,f])=>{if(!(f&1))m[c]=(m[c]||0)+1});return m}
-function isHard(c,ec){return ((ec||errCounts())[c]||0)>=2}
+// Hard = at least one wrong answer, not yet closed. Closed = the latest answers are correct + "Знал"
+// on 2 different days in a row. Correct answers in a timed exam or its review carry no confidence: neutral.
+function hardInfo(){const m={};(S.log||[]).forEach(([c,d,f,md])=>{const r=m[c]||(m[c]={e:0,n:0,last:null});
+  if((md==='e'||md==='r')&&(f&1))return;
+  if((f&3)===3){if(r.last!==d){r.n++;r.last=d}}else{r.n=0;r.last=null}
+  if(!(f&1))r.e++;});return m}
+function isHard(c,hi){const r=(hi||hardInfo())[c];return !!r&&r.e>=1&&r.n<2}
+function hardList(hi){hi=hi||hardInfo();return pool().filter(q=>isHard(q.code,hi)).sort((a,b)=>hi[b.code].e-hi[a.code].e||(a.code<b.code?-1:1))}
+function hardNote(c,was,ok,sure){
+  const now=isHard(c);
+  if(was&&!now)return ' · 🎉 убран из сложных';
+  if(!now)return '';
+  if(!was)return ' · добавлен в сложные';
+  if(!ok)return ' · остаётся в сложных (0/2)';
+  if(!sure)return ' · сложный: «Сомневался» обнуляет (0/2)';
+  return ' · сложный: '+hardInfo()[c].n+'/2, второй раз — в другой день';
+}
 function backlog(){const pl=planToday();return Math.max(0,pl.due-pl.rev)}
 function isSibling(a,b){return !!(a&&b&&(FAM[a.code]||[]).some(x=>x.code===b.code))}
 function buildMistakeQueue(){
@@ -27843,12 +27889,12 @@ function startAll(){
   if(!queue.length){alert('Все оставшиеся вопросы по порядку вы уже отвечали сегодня.');return}
   show('quiz');renderQ();
 }
-function startHard(){
-  mode='hard';
-  if(!resumeSess('hard')){
-    const ec=errCounts();
-    queue=shuffle(pool().filter(q=>isHard(q.code,ec))).slice(0,30);qi=0;
-    if(!queue.length){alert('Трудных вопросов в этой теме нет. Трудным считается вопрос, где вы ошиблись 2 раза и больше.');return}
+function startHard(codes){
+  mode='hard';const sub=Array.isArray(codes);
+  if(sub||!resumeSess('hard')){
+    let L=hardList();if(sub){const s=new Set(codes);L=L.filter(q=>s.has(q.code))}
+    queue=shuffle(L.slice(0,30));qi=0;
+    if(!queue.length){alert('Сложных вопросов в этой теме нет. Сложный — где вы ошиблись и ещё не ответили верно с «Знал» в два разных дня подряд.');return}
   }
   show('quiz');renderQ();
 }
@@ -27867,7 +27913,7 @@ function renderQ(){
   $('quizBar').style.width=(qi/queue.length*100)+'%';
   $('quizCount').textContent=(qi+1)+'/'+queue.length;
   const p=S.prog[q.code];
-  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'')+(mode!=='review'&&isHard(q.code)?' · 🎯 трудный':'');
+  const tag=(mode==='review'?'разбор':(isNew(q)?'новый':(p&&p.weak?'повтор · ошибка/сомнение':'повтор')))+(qi>0&&isSibling(queue[qi-1],q)?' · 🔁 похожий на предыдущий — сравните варианты':'')+(mode!=='review'&&isHard(q.code)?' · 🎯 сложный':'');
   $('qTopic').textContent=q.topic+' · '+tag;$('qCode').textContent=q.code;
   $('qText').textContent=primQ(q);
   $('qEn').textContent=secQ(q);
@@ -27919,12 +27965,14 @@ function answer(btn,opt,q,sure){
     msg=ok?'✓ верно (разбор экзамена, интервалы не меняются)':'✗ неверно (разбор экзамена)';
     logAns(q.code,ok,sure,'r');
   }else{
-    const wasNew=isNew(q), p=prog(q.code), d=dayState();
+    const wasNew=isNew(q), p=prog(q.code), d=dayState(), wasHard=isHard(q.code);
     const practice=(mode==='mistakes'||mode==='hard')&&d.done.includes(q.code);
     if(mode==='mistakes'&&ok&&sure){const mi=S.mistakes.indexOf(q.code);if(mi>=0)S.mistakes.splice(mi,1);}
     if(practice){
       logAns(q.code,ok,sure,'p');
-      msg=(ok&&sure?'✓ верно · убран из ошибок':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках'))+' · в «Учить» вернётся '+fmtIv(p.due);
+      msg=(mode==='hard'?(ok&&sure?'✓ верно':(ok?'✓ верно, но с сомнением':'✗ неверно'))
+        :(ok&&sure?'✓ верно · убран из ошибок':(ok?'✓ верно, но с сомнением · останется в ошибках':'✗ неверно · останется в ошибках')))
+        +hardNote(q.code,wasHard,ok,sure)+' · в «Учить» вернётся '+fmtIv(p.due);
       $('autoMsg').textContent=msg;saveSess();
       if(ok&&sure&&S.auto&&!q.note){autoTimer=setTimeout(advanceQuiz,1000);}else $('nextBtn').classList.remove('hidden');
       return;
@@ -27944,6 +27992,7 @@ function answer(btn,opt,q,sure){
       :(sure&&p.lvl===1&&p.due===addDaysTs(1))?('✓ '+(p.gradN||S.needSure||2)+' раза уверенно · дальше по плану: завтра, потом 3, 7, 14, 30 дн.')
       :(!sure?('✓ верно, но с сомнением · вернётся '+fmtIv(p.due)+needTxt)
       :('✓ верно и уверенно · следующий повтор '+fmtIv(p.due)));
+    msg+=hardNote(q.code,wasHard,ok,sure);
   }
   $('autoMsg').textContent=msg;
   saveSess();
@@ -27965,7 +28014,8 @@ $('nextBtn').onclick=advanceQuiz;
 function showExpl(q){const e=$('qExpl');e.innerHTML='';const t=document.createElement('div');t.textContent='💡 '+EXPL[q.code];e.appendChild(t);
   const m=document.createElement('div');m.className='muted';m.style.cssText='font-size:11px;margin-top:6px';m.textContent='Пояснение составлено ИИ по официальному ключу ответа — при сомнении сверяйтесь с источником.';e.appendChild(m);e.classList.remove('hidden');}
 $('explBtn').onclick=()=>{const q=queue[qi];if($('qExpl').classList.contains('hidden'))showExpl(q);else $('qExpl').classList.add('hidden');};
-function finishQuiz(){clearTimeout(autoTimer);show('home');refreshHome()}
+let fromNotes=false;
+function finishQuiz(){clearTimeout(autoTimer);if(fromNotes){fromNotes=false;openNotes();return}show('home');refreshHome()}
 $('trBtn').onclick=()=>{const q=queue[qi];translateCard(q,$('qTr'),curEl)};
 $('quizClose').onclick=()=>{persist();finishQuiz()};
 
@@ -28042,6 +28092,48 @@ $('resReview').onclick=()=>{mode='review';queue=exQ.filter((q,i)=>exAns[i]&&!exA
 $('examClose').onclick=()=>{if(exTimer)clearInterval(exTimer);if(confirm('Прервать экзамен?')){show('home');refreshHome()}};
 $('esClose').onclick=()=>{show('home')};
 $('resClose').onclick=()=>{show('home');refreshHome()};
+
+const NOTES=[{"id": "traps", "t": "Answer-option traps", "ru": "Ловушки вариантов", "html": "<p>One question can come with different option sets — the answer depends on the set. Read all four options.<span class=\"ru-i\">Один вопрос идёт с разными наборами ответов — дочитывайте все четыре.</span></p><table class=\"kv\"><tr><td>Who checks knowledge and skills?</td><td>«Aviation examination commission» among options → <b>the commission</b>; only ULC President / ministers / EASA → <b>President of ULC</b><small>комиссия; если её нет — Президент ULC</small></td></tr><tr><td>Crew member? (0491)</td><td>«Flight dispatcher» → <b>flight dispatcher</b>; v2 (air dispatcher, parachutist, ATC controller) → <b>none is correct</b><small>в v2 — ни один не верен</small></td></tr><tr><td>ATFM? (0159, 0160)</td><td><b>Traffic intensity optimizing</b>; if it is absent → <b>none is correct</b><small>оптимизация интенсивности движения</small></td></tr><tr><td>Besides ATS? (0540, 0541)</td><td>AIS, MET, SAR → <b>all correct</b>; alerting, ATC, FIS → <b>none</b> (they ARE ATS)<small>AIS + метео + SAR — все верны</small></td></tr><tr><td>Classes in FIR EPWW (0194)</td><td><b>C, D and G and unclassified</b>; no D among options → <b>C, G and unclassified</b></td></tr></table><p><b>«All answers are correct»</b> — only if each other option is true on its own.<span class=\"ru-i\">«Все верны» — только если каждый вариант верен сам по себе.</span></p><ul><li>0028/b crew member's duty in flight → <b>follow PANSA operational instructions</b></li><li>0183/c supersonic ban does not apply → <b>test flights in class D</b></li><li>0544/c training organisation → <b>an independent organisation or part of another entity</b></li></ul>", "codes": ["PL010-0028/b", "PL010-0028/c", "PL010-0087/c", "PL010-0088/b", "PL010-0089/b", "PL010-0112", "PL010-0113", "PL010-0115", "PL010-0115/v2", "PL010-0116", "PL010-0116/v2", "PL010-0117", "PL010-0118", "PL010-0159", "PL010-0160/b", "PL010-0160/c", "PL010-0183/b", "PL010-0183/c", "PL010-0194", "PL010-0194/v2", "PL010-0345/c", "PL010-0491", "PL010-0491/v2", "PL010-0540", "PL010-0541", "PL010-0541/v2", "PL010-0544/b", "PL010-0544/c", "PL010-0616", "PL010-0616/v2", "PL010-0617/c"]}, {"id": "ats", "t": "Air traffic services and airspace", "ru": "Службы ОВД и пространство", "html": "<p>FIS is provided to aircraft <b>under ATS jurisdiction or known to ATS</b>, not «to all aircraft» (0186).<span class=\"ru-i\">FIS — только ВС под юрисдикцией органа ОВД или известным ему.</span></p><table class=\"kv\"><tr><td><b>ATC</b></td><td>prevent collisions, orderly flow<small>предотвращать столкновения</small></td></tr><tr><td><b>FIS</b></td><td>advice and information<small>советы и информация</small></td></tr><tr><td><b>Alerting</b></td><td>notify search and rescue<small>оповестить SAR</small></td></tr><tr><td><b>ATFM</b></td><td>traffic intensity optimizing<small>оптимизация потока</small></td></tr><tr><td><b>MET</b></td><td>meteorological data, SIGMET<small>метеоданные</small></td></tr><tr><td><b>SAR</b></td><td>assistance to persons in danger<small>помощь людям в опасности</small></td></tr></table><table class=\"kv\"><tr><td><b>Controlled</b></td><td>CTA (airways + control areas), TMA, CTR → ATC + FIS + alerting<small>контролируемое</small></td></tr><tr><td><b>Uncontrolled</b></td><td>ATZ, class G → FIS + alerting only<small>неконтролируемое</small></td></tr></table><p>CTR from the <b>ground</b>; CTA, TMA, airway lower limit <b>not below 200 m AGL</b>. ATZ uncontrolled, MATZ military, TSA segregated.<span class=\"ru-i\">CTR — от земли, CTA/TMA — не ниже 200 м над землёй.</span></p>", "codes": ["PL010-0010", "PL010-0011", "PL010-0018", "PL010-0022", "PL010-0023", "PL010-0057", "PL010-0058", "PL010-0071/b", "PL010-0071/c", "PL010-0072/b", "PL010-0072/c", "PL010-0073/b", "PL010-0074/b", "PL010-0159", "PL010-0160/b", "PL010-0162", "PL010-0186", "PL010-0190", "PL010-0200", "PL010-0201", "PL010-0202", "PL010-0235", "PL010-0294", "PL010-0295", "PL010-0296", "PL010-0297", "PL010-0354", "PL010-0429", "PL010-0430", "PL010-0431", "PL010-0432", "PL010-0433", "PL010-0434", "PL010-0435", "PL010-0437", "PL010-0473", "PL010-0514/b", "PL010-0515/b", "PL010-0589", "PL010-0590", "PL010-0601", "PL010-0627"]}, {"id": "liability", "t": "Liability for damage", "ru": "Кто отвечает за вред", "html": "<p>«Who is responsible for damage caused by the movement of aircraft?» — look for one of these in the options:<span class=\"ru-i\">Ищите одну из этих формулировок:</span></p><ul><li><b>The operator who used the aircraft</b> at the time (0499, 0303/v2)</li><li><b>The registered operator</b>, unless it proves someone else operated it (0500)</li><li><b>Whoever gave the right to use</b> but kept the right to decide on flights (0501)</li><li>The user and persons acting for it, <b>even if they exceeded their powers</b> (0502)</li><li><b>The unlawful user</b> (0503); <b>whoever unlawfully flew</b> it (0304/b)</li><li>The unlawful user <b>jointly</b> with the operator at fault (0504) / with whoever gave the right to use (0303)</li></ul><p>Wrong: the insurer, just the owner, «operator even if not using», «all correct». Mere overflight by the rules → <b>no liability</b> (0346).<span class=\"ru-i\">Неверно: страховщик, просто владелец. Пролёт по правилам — ответственности нет.</span></p>", "codes": ["PL010-0303", "PL010-0303/v2", "PL010-0304/b", "PL010-0304/c", "PL010-0346", "PL010-0428", "PL010-0454", "PL010-0459", "PL010-0499", "PL010-0500", "PL010-0501", "PL010-0502", "PL010-0503", "PL010-0504", "PL010-0505", "PL010-0506"]}, {"id": "numbers", "t": "Numbers: VMC, heights, limits", "ru": "Цифры: VMC, высоты, границы", "html": "<svg viewBox=\"0 0 340 172\" width=\"100%\" style=\"max-width:420px;display:block;margin:8px auto\"><defs><marker id=\"va\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" fill=\"#3da5ff\"/></marker></defs><rect x=\"40\" y=\"18\" width=\"260\" height=\"132\" rx=\"8\" fill=\"none\" stroke=\"#3da5ff\" stroke-dasharray=\"5 4\"/><rect x=\"110\" y=\"62\" width=\"120\" height=\"46\" rx=\"23\" fill=\"#23496b\" stroke=\"#9db5cc\"/><text x=\"170\" y=\"90\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#eaf2fb\">CLOUD · облако</text><line x1=\"233\" y1=\"85\" x2=\"297\" y2=\"85\" stroke=\"#3da5ff\" stroke-width=\"2\" marker-start=\"url(#va)\" marker-end=\"url(#va)\"/><text x=\"265\" y=\"77\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">1500 m</text><line x1=\"107\" y1=\"85\" x2=\"43\" y2=\"85\" stroke=\"#3da5ff\" stroke-width=\"2\" marker-start=\"url(#va)\" marker-end=\"url(#va)\"/><text x=\"75\" y=\"77\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">1500 m</text><line x1=\"170\" y1=\"59\" x2=\"170\" y2=\"21\" stroke=\"#3da5ff\" stroke-width=\"2\" marker-start=\"url(#va)\" marker-end=\"url(#va)\"/><text x=\"178\" y=\"45\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">300 m</text><line x1=\"170\" y1=\"111\" x2=\"170\" y2=\"147\" stroke=\"#3da5ff\" stroke-width=\"2\" marker-start=\"url(#va)\" marker-end=\"url(#va)\"/><text x=\"178\" y=\"134\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">300 m</text><text x=\"170\" y=\"168\" text-anchor=\"middle\" font-size=\"12\" fill=\"#9db5cc\">stay outside the dashed box · держитесь снаружи</text></svg><div class=\"band\"><b>FL100 and above</b> — visibility <b>8 km</b>, cloud 1500 m / 300 m<small>FL100 и выше: видимость 8 км</small></div><div class=\"band\"><b>Below FL100</b> (class C; class G above 900 m AMSL / 300 m AGL) — visibility <b>5 km</b>, cloud 1500 m / 300 m<small>ниже FL100: видимость 5 км</small></div><div class=\"band\" style=\"background:var(--bg2)\"><b>Class G ≤ 900 m AMSL / 300 m AGL</b> — <b>clear of cloud, surface in sight</b>, 5 km (1500 m at a safe speed)<small>вне облаков, видеть землю</small></div><table class=\"kv\"><tr><td>Elsewhere</td><td><b>150 m AGL</b> (0356)<small>вне городов</small></td></tr><tr><td>Towns, crowds</td><td><b>300 m above the highest obstacle within 600 m</b> (0013, 0441)<small>города, скопления людей</small></td></tr><tr><td>National parks</td><td><b>1000 m</b> (0183/b)</td></tr><tr><td>Town 25–50k, piston or helicopter</td><td><b>500 m</b> (0244/b)</td></tr><tr><td>Town 25–50k / over 25k, non-piston</td><td><b>1000 m AGL</b> (0243/b, 0245/b)</td></tr><tr><td>Town over 100k</td><td><b>1500 m AGL</b> (0247/b)</td></tr><tr><td>Warsaw</td><td>zone R <b>1850 m AMSL</b> (0248/b); built-up area <b>FL70</b> (0248/c)</td></tr></table><p>VFR speed below FL100: <b>250 kt IAS</b>.<span class=\"ru-i\">Скорость VFR ниже FL100 — 250 kt.</span></p>", "codes": ["PL010-0013/b", "PL010-0013/c", "PL010-0056", "PL010-0058", "PL010-0146", "PL010-0147", "PL010-0148", "PL010-0150", "PL010-0151", "PL010-0152", "PL010-0183/b", "PL010-0183/c", "PL010-0221", "PL010-0243/b", "PL010-0243/c", "PL010-0244/b", "PL010-0244/c", "PL010-0245/b", "PL010-0245/c", "PL010-0247/b", "PL010-0247/c", "PL010-0248/b", "PL010-0248/c", "PL010-0350", "PL010-0355", "PL010-0356", "PL010-0438/b", "PL010-0438/c", "PL010-0441/b", "PL010-0441/c", "PL010-0514/c", "PL010-0519/b", "PL010-0520", "PL010-0522", "PL010-0523/b", "PL010-0530", "PL010-0597", "PL010-0598", "PL010-1337", "PL100-0132"]}, {"id": "reports", "t": "Landing reports and PPL(A) flight time", "ru": "Доклады на посадке и налёт", "html": "<svg viewBox=\"0 0 340 204\" width=\"100%\" style=\"max-width:420px;display:block;margin:8px auto\"><defs><marker id=\"ra\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" fill=\"#9db5cc\"/></marker></defs><text x=\"8\" y=\"16\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">From the circuit · из круга</text><line x1=\"8\" y1=\"60\" x2=\"282\" y2=\"60\" stroke=\"#9db5cc\" stroke-width=\"1.5\" marker-end=\"url(#ra)\"/><rect x=\"286\" y=\"53\" width=\"48\" height=\"14\" rx=\"3\" fill=\"#23496b\" stroke=\"#9db5cc\"/><text x=\"310\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#9db5cc\">RWY</text><text x=\"79\" y=\"48\" text-anchor=\"middle\" font-size=\"13\" fill=\"#eaf2fb\">LONG FINAL</text><text x=\"216\" y=\"48\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">FINAL</text><text x=\"79\" y=\"78\" text-anchor=\"middle\" font-size=\"11\" fill=\"#9db5cc\">turn final beyond 7 km</text><text x=\"79\" y=\"92\" text-anchor=\"middle\" font-size=\"11\" fill=\"#9db5cc\">разворот дальше 7 км</text><text x=\"216\" y=\"78\" text-anchor=\"middle\" font-size=\"11\" fill=\"#9db5cc\">turn final within 7 km</text><text x=\"216\" y=\"92\" text-anchor=\"middle\" font-size=\"11\" fill=\"#9db5cc\">разворот ближе 7 км</text><text x=\"8\" y=\"118\" font-size=\"13\" font-weight=\"700\" fill=\"#eaf2fb\">Straight-in · с прямой</text><line x1=\"8\" y1=\"152\" x2=\"282\" y2=\"152\" stroke=\"#9db5cc\" stroke-width=\"1.5\" marker-end=\"url(#ra)\"/><rect x=\"286\" y=\"145\" width=\"48\" height=\"14\" rx=\"3\" fill=\"#23496b\" stroke=\"#9db5cc\"/><path d=\"M40 145l7 7l-7 7l-7 -7z\" fill=\"#3da5ff\"/><path d=\"M150 145l7 7l-7 7l-7 -7z\" fill=\"#3da5ff\"/><text x=\"8\" y=\"139\" font-size=\"12\" fill=\"#eaf2fb\">LONG FINAL · 15 km</text><text x=\"160\" y=\"139\" font-size=\"12\" font-weight=\"700\" fill=\"#eaf2fb\">FINAL · 4 NM</text><text x=\"8\" y=\"172\" font-size=\"11\" fill=\"#9db5cc\">доклад на 15 км</text><text x=\"160\" y=\"172\" font-size=\"11\" fill=\"#9db5cc\">доклад на 4 NM</text><line x1=\"150\" y1=\"24\" x2=\"150\" y2=\"182\" stroke=\"#3da5ff\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/><text x=\"150\" y=\"198\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" fill=\"#3da5ff\">7 km ≈ 4 NM</text></svg><p>On short final: turned final <b>within 4 NM</b> (0351). Trap: «4 km» instead of «4 NM».<span class=\"ru-i\">7 км ≈ 4 NM; ловушка — «4 км» вместо «4 NM».</span></p><table class=\"kv\"><tr><td>Total</td><td><b>45 h</b><small>всего</small></td></tr><tr><td>Dual</td><td><b>25 h</b><small>с инструктором</small></td></tr><tr><td>Supervised solo</td><td><b>10 h</b>, of which solo cross-country <b>5 h</b></td></tr><tr><td>Solo cross-country flight</td><td><b>270 km (150 NM)</b>, full-stop landings at <b>2</b> other aerodromes</td></tr><tr><td>FSTD</td><td>max <b>5 h</b> of the 45<small>тренажёр</small></td></tr><tr><td>PIC on other aircraft</td><td>credit <b>10%</b>, max 10 h</td></tr></table><p>0468/b: «10 hours solo» appears twice — pick <b>single-engine piston</b>. Flight plan: <b>S</b> scheduled (0549), <b>I</b> IFR (0545).</p>", "codes": ["PL010-0351", "PL010-0463/b", "PL010-0463/c", "PL010-0465/b", "PL010-0465/c", "PL010-0466/b", "PL010-0466/c", "PL010-0468/b", "PL010-0468/c", "PL010-0470", "PL010-0471", "PL010-0526", "PL010-0527", "PL010-0528", "PL010-0529", "PL010-0545", "PL010-0549"]}, {"id": "lights", "t": "Light signals (radio failure)", "ru": "Световые сигналы", "html": "<table class=\"kv lt\"><tr><td></td><td><b>In flight</b><small>в воздухе</small></td><td><b>On the ground</b><small>на земле</small></td></tr><tr><td><span class=\"lamp lg\"></span><small>steady green</small></td><td>Cleared to land<small>посадка разрешена</small></td><td>Cleared for take-off<small>взлёт разрешён</small></td></tr><tr><td><span class=\"dots\"><i class=\"lg\"></i><i class=\"lg\"></i><i class=\"lg\"></i></span><small>green flashes</small></td><td>Return for landing<small>вернитесь для посадки</small></td><td>Cleared to taxi<small>руление разрешено</small></td></tr><tr><td><span class=\"lamp lr\"></span><small>steady red</small></td><td>Give way, keep circling<small>уступите, продолжайте по кругу</small></td><td>Stop<small>немедленно остановитесь</small></td></tr><tr><td><span class=\"dots\"><i class=\"lr\"></i><i class=\"lr\"></i><i class=\"lr\"></i></span><small>red flashes</small></td><td>Aerodrome unsafe, don’t land<small>аэродром небезопасен</small></td><td>Taxi clear of the runway<small>освободите ВПП</small></td></tr><tr><td><span class=\"dots\"><i class=\"lw\"></i><i class=\"lw\"></i><i class=\"lw\"></i></span><small>white flashes</small></td><td>Land here, taxi to apron<small>садитесь, рулите на перрон</small></td><td>Return to starting point<small>на перрон / к старту</small></td></tr></table><p><b>Green = go</b> (steady = the main action, flashes = the step before), <b>steady red = stop / wait</b>, <b>red flashes = get away</b>, <b>white flashes = apron</b>. AFIS calls you in to land with white flashes (0222).<span class=\"ru-i\">Зелёный — можно, красный — стоп или уйди, белый — на перрон.</span></p>", "codes": ["PL010-0003", "PL010-0052", "PL010-0053", "PL010-0054", "PL010-0179", "PL010-0187", "PL010-0222", "PL010-0223", "PL010-0389", "PL010-0566", "PL010-0567", "PL010-0568", "PL010-0569", "PL010-0570", "PL010-0584", "PL010-0585", "PL010-0586"]}, {"id": "bans", "t": "Who imposes bans; transition", "ru": "Запреты и переход", "html": "<table class=\"kv\"><tr><td>Council of Ministers</td><td><b>Regulation</b> (rozporządzenie) (0602); foreign policy, defence, economy → <b>all correct</b> (0574)<small>Совет министров — постановление</small></td></tr><tr><td>Minister of transport + defence, internal affairs, environment</td><td>bans <b>longer than 3 months</b> (0007, 0127, 0312/b)<small>дольше 3 месяцев</small></td></tr><tr><td>Minister of transport + environment</td><td><b>Order</b> (zarządzenie), partial or total ban — noise (0310)<small>приказ, шум</small></td></tr></table><p>PKBWL works at the <b>minister of transport</b> (0327), not at ULC.</p><div class=\"band\"><b>Flight levels</b> · 1013.25 hPa<small>эшелоны по стандарту</small></div><div class=\"bline\">TL · transition level — lowest usable FL above TA</div><div class=\"band\" style=\"background:var(--bg2)\"><b>Transition layer</b> — between TA and TL<small>слой перехода</small></div><div class=\"bline\">TA · transition altitude — at or below: altitudes</div><div class=\"band\"><b>Altitudes</b> · QNH<small>абсолютная высота по QNH</small></div><p>Wrong: «the level where the pilot resets the altimeter» — the definitions are about how position is expressed (0562, 0628, 0637).<span class=\"ru-i\">Определения — о том, как выражается положение ВС, а не о перестановке высотомера.</span></p>", "codes": ["PL010-0007", "PL010-0127", "PL010-0310", "PL010-0312/b", "PL010-0312/c", "PL010-0327", "PL010-0562", "PL010-0574", "PL010-0574/v2", "PL010-0575", "PL010-0601", "PL010-0602", "PL010-0628", "PL010-0637", "PL010-0638"]}];
+function noteItem(q,hi){
+  const r=hi[q.code]||{e:0,n:0},el=document.createElement('div');el.className='nq';
+  const add=(cls,txt,tag)=>{const x=document.createElement(tag||'div');if(cls)x.className=cls;x.textContent=txt;el.appendChild(x);return x};
+  const hd=add('h','');const a1=document.createElement('span');a1.textContent=q.code;const a2=document.createElement('span');
+  a2.textContent='❌ ошибок: '+r.e+' · закреплён '+r.n+'/2';hd.append(a1,a2);
+  add('q',primQ(q));const sq=secQ(q);if(sq)add('qs',sq);
+  if(TR[primQ(q)])add('tq',TR[primQ(q)]);
+  const co=q.options.find(o=>o.c);if(co){const a=add('a','✅ '+primO(co));const s=secO(co);if(s){const x=document.createElement('div');x.className='as';x.textContent=s;a.appendChild(x)}
+    if(TR[primO(co)]){const x=document.createElement('div');x.className='tq';x.textContent=TR[primO(co)];a.appendChild(x)}}
+  if(co&&/\b(all|none)\b|wszystk|żadn/i.test((co.en||'')+' '+(co.pl||''))){const o=document.createElement('div');o.className='qs';o.style.marginTop='6px';
+    o.textContent='Другие варианты: '+q.options.filter(x=>!x.c).map(x=>'• '+primO(x)).join('  ');el.appendChild(o)}
+  if(EXPL[q.code]){const d=document.createElement('details');const s=document.createElement('summary');s.textContent='💡 Почему';const t=document.createElement('div');t.style.marginTop='6px';t.textContent=EXPL[q.code];d.append(s,t);el.appendChild(d)}
+  return el;
+}
+function renderNotes(){
+  const hi=hardInfo(),L=hardList(hi),hard=new Set(L.map(q=>q.code)),byCode={};L.forEach(q=>byCode[q.code]=q);
+  $('notesHead').innerHTML='<b style="font-size:24px">'+L.length+'</b> сложных вопросов · '+(S.topic==='both'?'обе темы':S.topic);
+  $('notesTrain').textContent=L.length?('🎯 Тренировать сложные ('+Math.min(30,L.length)+' из '+L.length+')'):'🎉 Сложных вопросов нет';
+  $('notesTrain').disabled=!L.length;
+  const cw=$('notesCards'),lw=$('notesList');cw.innerHTML='';lw.innerHTML='';
+  const covered=new Set();
+  NOTES.forEach(n=>{
+    const hc=n.codes.filter(c=>hard.has(c));if(!hc.length)return;hc.forEach(c=>covered.add(c));
+    const c=document.createElement('div');c.className='card ncard';
+    c.innerHTML='<h3>'+n.t+'</h3><div class="sub">'+n.ru+' · сложных здесь: <b>'+hc.length+'</b></div>'+n.html;
+    const b=document.createElement('button');b.className='btn';b.textContent='🎯 Потренировать эти вопросы ('+hc.length+')';b.onclick=()=>{fromNotes=true;startHard(hc)};c.appendChild(b);
+    const d=document.createElement('details');const s=document.createElement('summary');s.textContent='Вопросы этой темы ('+hc.length+')';d.appendChild(s);
+    d.addEventListener('toggle',()=>{if(d.open&&d.childNodes.length===1)hc.map(x=>byCode[x]).sort((a,b)=>hi[b.code].e-hi[a.code].e).forEach(q=>d.appendChild(noteItem(q,hi)))});
+    c.appendChild(d);cw.appendChild(c);
+  });
+  const rest=L.filter(q=>!covered.has(q.code));
+  if(rest.length){const h=document.createElement('div');h.className='muted';h.style.cssText='font-size:14px;margin:16px 4px 4px';
+    h.textContent=(covered.size?'Остальные сложные вопросы':'Сложные вопросы')+' · '+rest.length+' (сначала где больше ошибок)';lw.appendChild(h);
+    rest.forEach(q=>lw.appendChild(noteItem(q,hi)));}
+  if(!L.length){const c=document.createElement('div');c.className='card center';c.textContent='🎉 Все вопросы, где были ошибки, закреплены. Здесь пусто — так и должно быть к экзамену.';cw.appendChild(c);}
+}
+function openNotes(){show('notes');renderNotes()}
+$('goNotes').onclick=openNotes;
+$('notesTrain').onclick=()=>{fromNotes=true;startHard(hardList().map(q=>q.code))};
+$('notesClose').onclick=()=>{show('home');refreshHome()};
 
 /* ---------- wire home buttons ---------- */
 $('goLearn').onclick=startLearn;
